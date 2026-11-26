@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
     <application
-        android:label="lunary"
+        android:label="Lunary"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 

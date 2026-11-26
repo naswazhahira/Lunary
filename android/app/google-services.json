@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1027377779097-nm1oee81uovi1bnk0e1qptclf6bp5142.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.womankuat.lunary",
+            "certificate_hash": "e1f335ac215048f84eb55a76fe1eb5ef0b02ba96"
+          }
+        },
+        {
           "client_id": "1027377779097-o2dl55haleufb0l2dim0lpbd8jg20k86.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -37,6 +45,13 @@
             {
               "client_id": "1027377779097-sv3b1ruv4f1lnouhj31lv944b52468bp.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "1027377779097-a7r3e0h3mj2q22a39lu4nv5cqnme6hij.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.lunary"
+              }
             }
           ]
         }
