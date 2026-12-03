@@ -10,6 +10,7 @@ import '../../features/profile/screens/login_screen.dart';
 import '../../features/lunary_ai/screens/lunary_ai_screen.dart';
 import '../services/cycle_settings.dart';
 import '../services/cloud_sync.dart';
+import '../services/profile_photo_store.dart';
 import '../services/tracker_store.dart';
 
 enum AppNavTab {
@@ -113,6 +114,8 @@ Future<bool> prepareAccountAfterLogin(BuildContext context, String email) async 
   }
 
   await CycleSettings.loadFor(email);
+  await ProfilePhotoStore.restoreFromCloud(email);
+  await ProfilePhotoStore.load(email);
   if (!context.mounted) return false;
   context.read<CycleProvider>().reloadFromSettings();
 

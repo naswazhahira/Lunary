@@ -191,6 +191,19 @@ class TrackerStore {
     }
   }
 
+  /// Pindahkan catatan tracker ke akun baru (dipakai saat email diubah).
+  static Future<void> moveAccount(String from, String to) async {
+    if (from.toLowerCase() == to.toLowerCase()) return;
+    final prefs = await SharedPreferences.getInstance();
+    for (final info in TrackerInfo.all) {
+      final list = prefs.getStringList(_prefsKey(from, info.type));
+      if (list != null) {
+        await prefs.setStringList(_prefsKey(to, info.type), list);
+        await prefs.remove(_prefsKey(from, info.type));
+      }
+    }
+  }
+
   /// Hapus semua catatan akun ini (dipakai saat hapus akun).
   static Future<void> clearAccount(String account) async {
     final prefs = await SharedPreferences.getInstance();

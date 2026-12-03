@@ -891,10 +891,7 @@ Heavy menstrual bleeding can affect both your physical health and your quality o
       'mshort_7': 'Jul', 'mshort_8': 'Aug', 'mshort_9': 'Sep',
       'mshort_10': 'Oct', 'mshort_11': 'Nov', 'mshort_12': 'Dec',
 
-      'tracker_temperature_sub': 'Your basal body temperature each morning',
-      'tracker_weight_sub': 'Track your weight over time',
       'tracker_water_sub': 'How much you drink each day',
-      'tracker_sleep_sub': 'How long you sleep each night',
 
       'art_min_read': '{n} min read',
       'art_read_next': 'Read Next',
@@ -1032,6 +1029,10 @@ Heavy menstrual bleeding can affect both your physical health and your quality o
       'au_send_link': 'Send link',
       'au_reset_sent': 'If that email is registered, a reset link has been sent. Check your inbox and spam folder.',
       'au_coming_soon': '{provider} login is coming soon',
+
+      'tracker_temperature_sub': 'Your basal body temperature over time',
+      'tracker_weight_sub': 'Your weight over time',
+      'tracker_sleep_sub': 'Hours of sleep each night',
     },
     'id': {
       'nav_cycle': 'Siklus',
@@ -1894,10 +1895,7 @@ Heavy menstrual bleeding can affect both your physical health and your quality o
       'mshort_7': 'Jul', 'mshort_8': 'Agu', 'mshort_9': 'Sep',
       'mshort_10': 'Okt', 'mshort_11': 'Nov', 'mshort_12': 'Des',
 
-      'tracker_temperature_sub': 'Suhu basal tubuhmu setiap pagi',
-      'tracker_weight_sub': 'Pantau berat badanmu dari waktu ke waktu',
       'tracker_water_sub': 'Berapa banyak air yang kamu minum setiap hari',
-      'tracker_sleep_sub': 'Berapa lama kamu tidur setiap malam',
 
       'art_min_read': '{n} menit baca',
       'art_read_next': 'Baca Selanjutnya',
@@ -2036,6 +2034,11 @@ Heavy menstrual bleeding can affect both your physical health and your quality o
       'au_send_link': 'Kirim tautan',
       'au_reset_sent': 'Jika email itu terdaftar, tautan pengaturan ulang sudah dikirim. Periksa kotak masuk dan folder spam-mu.',
       'au_coming_soon': 'Login {provider} segera hadir',
+
+
+      'tracker_temperature_sub': 'Your basal body temperature over time',
+      'tracker_weight_sub': 'Your weight over time',
+      'tracker_sleep_sub': 'Hours of sleep each night',
     },
   };
 }

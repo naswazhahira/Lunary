@@ -17,6 +17,7 @@ import '../../reports/screens/reports_screen.dart';
 import '../../../core/services/tracker_store.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/cloud_sync.dart';
+import '../../../core/services/profile_photo_store.dart';
 
 enum ProfileSubPage { main, editProfile, cycleSettings, reminders, privacySettings, help }
 
@@ -100,7 +101,6 @@ class _ProfileDraft {
   static String dob = '';
   static String height = '';
   static String weight = '';
-  static String? imagePath;
   static bool isMetric = true;
   static void loadFrom(Map<String, dynamic> m) {
     gender = m['gender'] as String?;
@@ -120,7 +120,6 @@ class _ProfileDraft {
     dob = '';
     height = '';
     weight = '';
-    imagePath = null;
     isMetric = true;
     consentAnalytics = false;
     consentPersonalized = false;
@@ -218,6 +217,15 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     },
   ];
 
+  String get _photoAccount =>
+      _isLoggedIn ? (globalUserData?['email'] ?? _emailController.text.trim()) : 'guest';
+
+  void _syncPhoto() {
+    if (!mounted) return;
+    final p = ProfilePhotoStore.path.value;
+    setState(() => _profileImage = p == null ? null : File(p));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -240,14 +248,16 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     _weightController = TextEditingController(text: _ProfileDraft.weight);
     _selectedGender = _ProfileDraft.gender;
     _isMetricSystem = _ProfileDraft.isMetric;
-    if (_ProfileDraft.imagePath != null) {
-      _profileImage = File(_ProfileDraft.imagePath!);
-    }
+    final savedPhoto = ProfilePhotoStore.path.value;
+    if (savedPhoto != null) _profileImage = File(savedPhoto);
+    ProfilePhotoStore.path.addListener(_syncPhoto);
+    ProfilePhotoStore.load(_photoAccount);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    ProfilePhotoStore.path.removeListener(_syncPhoto);
     _nameController.dispose();
     _emailController.dispose();
     _dobController.dispose();
@@ -265,14 +275,13 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        imageQuality: 80,
+        maxWidth: 256,
+        maxHeight: 256,
+        imageQuality: 70,
       );
 
       if (pickedFile != null) {
-        setState(() {
-          _profileImage = File(pickedFile.path);
-        });
-        _ProfileDraft.imagePath = pickedFile.path;
+        await ProfilePhotoStore.save(_photoAccount, pickedFile.path);
         if (!mounted) return;
         _showSnackBar(context.trRead('pf_photo_updated'));
       }
@@ -297,8 +306,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
             onPressed: () {
               Navigator.pop(dialogContext);
-              setState(() => _profileImage = null);
-              _ProfileDraft.imagePath = null;
+              ProfilePhotoStore.remove(_photoAccount);
               _showSnackBar(context.trRead('pf_photo_removed'));
             },
             child: Text(context.trRead('delete'), style: const TextStyle(color: Colors.white)),
@@ -527,6 +535,13 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     _ProfileDraft.weight = weightText;
     _ProfileDraft.isMetric = _isMetricSystem;
 
+    // Foto profil terikat ke email: pindahkan ke email baru
+    // sebelum data global diganti (saat ini _photoAccount masih email lama)
+    if (_isLoggedIn) {
+      ProfilePhotoStore.move(_photoAccount, newEmail);
+      TrackerStore.moveAccount(_photoAccount, newEmail);
+    }
+
     // Sinkronkan ke data global (dibaca Home) dan akun terdaftar (dipakai login)
     globalUserData = {'name': newName, 'email': newEmail};
     if (RegisteredAccount.email != null) {
@@ -572,6 +587,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               await AuthService.instance.signOut();
               CloudSync.clear();
               _ProfileDraft.clear();
+              ProfilePhotoStore.clearMemory();
               isUserLoggedIn = false;
               globalUserData = null;
 
@@ -669,6 +685,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               // 1. Hapus data akun ini dulu (setelah ini tidak ada akun aktif)
               await CycleSettings.deleteAccountData();
               await TrackerStore.clearAccount(email);
+              await ProfilePhotoStore.remove(email);
               ReminderService.cancelAll();
 
               // 2. Bersihkan provider (tidak menulis apa pun karena tidak ada akun aktif)
