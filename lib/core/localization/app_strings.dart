@@ -898,7 +898,7 @@ Heavy menstrual bleeding can affect both your physical health and your quality o
       'art_disclaimer':
       'This is general information, not medical advice. If symptoms persist or feel severe, talk to a doctor.',
 
-      'ai_subtitle': 'Demo mode • not medical advice',
+      'ai_subtitle': 'Cycle education • not medical advice',
       'ai_hint': 'Ask Lunary AI...',
       'ai_welcome':
       "Hi {name}! I'm Lunary AI 🌙\n\nAsk me anything about your cycle, symptoms, nutrition, or mood. Tap a suggestion below to get started.",
@@ -1033,6 +1033,10 @@ Heavy menstrual bleeding can affect both your physical health and your quality o
       'tracker_temperature_sub': 'Your basal body temperature over time',
       'tracker_weight_sub': 'Your weight over time',
       'tracker_sleep_sub': 'Hours of sleep each night',
+
+      "ai_typing": "Lunary AI is typing...",
+      "ai_error": "Sorry, something went wrong. Please try again.",
+      "ai_disclaimer": "Lunary AI gives general information, not medical advice. See a healthcare professional for health concerns.",
     },
     'id': {
       'nav_cycle': 'Siklus',
@@ -1902,7 +1906,7 @@ Heavy menstrual bleeding can affect both your physical health and your quality o
       'art_disclaimer':
       'Ini adalah informasi umum, bukan saran medis. Jika gejala berlanjut atau terasa parah, konsultasikan ke dokter.',
 
-      'ai_subtitle': 'Mode demo • bukan saran medis',
+      'ai_subtitle': 'Edukasi siklus • bukan saran medis',
       'ai_hint': 'Tanya Lunary AI...',
       'ai_welcome':
       "Hai {name}! Aku Lunary AI 🌙\n\nTanyakan apa saja tentang siklus, gejala, nutrisi, atau moodmu. Ketuk salah satu saran di bawah untuk memulai.",
@@ -2039,6 +2043,10 @@ Heavy menstrual bleeding can affect both your physical health and your quality o
       'tracker_temperature_sub': 'Your basal body temperature over time',
       'tracker_weight_sub': 'Your weight over time',
       'tracker_sleep_sub': 'Hours of sleep each night',
+
+      "ai_typing": "Lunary AI sedang mengetik...",
+      "ai_error": "Maaf, terjadi kesalahan. Silakan coba lagi.",
+      "ai_disclaimer": "Lunary AI memberi informasi umum, bukan nasihat medis. Konsultasikan masalah kesehatan ke tenaga kesehatan.",
     },
   };
 }

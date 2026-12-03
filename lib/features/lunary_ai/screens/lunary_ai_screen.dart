@@ -1,23 +1,15 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/models/chat_message.dart';
+import '../../../core/providers/ai_chat_provider.dart';
+import '../../../core/providers/cycle_provider.dart';
+import '../../../core/providers/locale_controller.dart';
+import '../../../core/routing/app_navigation.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../core/widgets/app_profile_avatar.dart';
-import '../../../core/routing/app_navigation.dart';
-import '../../../core/providers/cycle_provider.dart';
 import '../../../core/localization/app_strings.dart';
-
-class _ChatMessage {
-  final String text;
-  final bool isUser;
-  final bool isWelcome;
-  const _ChatMessage({
-    required this.text,
-    required this.isUser,
-    this.isWelcome = false,
-  });
-}
 
 class LunaryAiScreen extends StatefulWidget {
   const LunaryAiScreen({Key? key}) : super(key: key);
@@ -29,8 +21,6 @@ class LunaryAiScreen extends StatefulWidget {
 class _LunaryAiScreenState extends State<LunaryAiScreen> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  final List<_ChatMessage> _messages = [];
-  bool _isTyping = false;
 
   static const List<String> _suggestionKeys = [
     'ai_sug_phase',
@@ -40,13 +30,6 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
     'ai_sug_food',
     'ai_sug_mood',
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    // Teks sambutan diterjemahkan saat dirender (lihat _buildBubble)
-    _messages.add(const _ChatMessage(isUser: false, text: '', isWelcome: true));
-  }
 
   @override
   void dispose() {
@@ -60,36 +43,11 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
       if (!_scrollController.hasClients) return;
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
     });
   }
-
-  Future<void> _send(String raw) async {
-    final text = raw.trim();
-    if (text.isEmpty || _isTyping) return;
-
-    setState(() {
-      _messages.add(_ChatMessage(text: text, isUser: true));
-      _isTyping = true;
-    });
-    _inputController.clear();
-    _scrollToBottom();
-
-    // Simulasi AI "berpikir"
-    await Future.delayed(const Duration(milliseconds: 1400));
-    if (!mounted) return;
-
-    final reply = _generateReply(text);
-    setState(() {
-      _isTyping = false;
-      _messages.add(_ChatMessage(text: reply, isUser: false));
-    });
-    _scrollToBottom();
-  }
-
-  bool _has(String text, List<String> keys) => keys.any((k) => text.contains(k));
 
   String _displayName() {
     final fullName = (globalUserData?['name'] ?? '').trim();
@@ -97,75 +55,65 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
     return fullName.split(' ').first;
   }
 
-  String _phaseName(CyclePhase phase) => context.trRead('phase_${phase.name}');
-
-  String _phaseTip(CyclePhase phase) => context.trRead('ai_tip_${phase.name}');
-
-  String _generateReply(String input) {
-    final cycle = context.read<CycleProvider>();
-    final t = input.toLowerCase();
-    final hasData = cycle.hasCycleData;
-    final phase = cycle.currentPhase;
-    final label = _phaseName(phase);
+  String _buildCycleContext(CycleProvider cycle) {
+    if (!cycle.hasCycleData) {
+      return 'Data siklus belum diisi pengguna.';
+    }
+    final phaseLabel = context.trRead('phase_${cycle.currentPhase.name}');
     final day = cycle.currentCycleDay;
     final daysLeft = cycle.daysUntilNextPeriod;
-    String tr(String key, [Map<String, String>? args]) => context.trRead(key, args);
+    final nextInfo =
+    daysLeft == null ? '' : ', perkiraan haid berikutnya $daysLeft hari lagi';
+    return 'Fase saat ini: $phaseLabel, hari ke-$day siklus$nextInfo.';
+  }
 
-    // Makanan & kram dicek lebih dulu: "Foods for my phase" mengandung kata "phase",
-    // dan "kram haid" mengandung kata "haid".
-    if (_has(t, ['food', 'eat', 'diet', 'nutrition', 'makan', 'nutrisi', 'gizi'])) {
-      return tr('ai_food_${phase.name}');
+  Future<void> _send(String raw) async {
+    final text = raw.trim();
+    final chatProvider = context.read<AiChatProvider>();
+    if (text.isEmpty || chatProvider.isSending) return;
+
+    final lang = context.read<LocaleController>().locale.languageCode;
+    final cycle = context.read<CycleProvider>();
+
+    _inputController.clear();
+    _scrollToBottom();
+
+    await chatProvider.send(
+      text,
+      lang,
+      cycleContext: _buildCycleContext(cycle),
+    );
+
+    if (!mounted) return;
+    _scrollToBottom();
+
+    if (chatProvider.hasError && chatProvider.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(chatProvider.errorMessage!)),
+      );
     }
-
-    if (_has(t, ['cramp', 'pain', 'kram', 'nyeri', 'hurt', 'ache', 'sakit'])) {
-      return tr('ai_cramps');
-    }
-
-    if (_has(t, ['phase', 'fase', 'where am i', 'today', 'hari ini'])) {
-      if (!hasData) return tr('ai_phase_nodata');
-      return tr('ai_phase_now', {
-        'phase': label,
-        'day': '$day',
-        'tip': _phaseTip(phase),
-      });
-    }
-
-    if (_has(t, ['next period', 'when is my', 'haid', 'late', 'due', 'berikutnya', 'kapan', 'terlambat', 'telat'])) {
-      if (!hasData || daysLeft == null) return tr('ai_next_nodata');
-      if (daysLeft == 0) return tr('ai_next_today');
-      return tr(daysLeft == 1 ? 'ai_next_in_one' : 'ai_next_in_many', {'n': '$daysLeft'});
-    }
-
-    if (_has(t, ['fertile', 'pregnan', 'ovulat', 'subur', 'hamil', 'ovulasi'])) {
-      if (!hasData) return tr('ai_fertile_nodata');
-      if (phase == CyclePhase.fertile) return tr('ai_fertile_yes');
-      return tr('ai_fertile_no', {'phase': label});
-    }
-
-    if (_has(t, ['mood', 'sad', 'anxious', 'anxiety', 'stress', 'emotion', 'irritable', 'pms', 'sedih', 'cemas', 'stres', 'emosi'])) {
-      return tr('ai_mood');
-    }
-
-    if (_has(t, ['exercise', 'workout', 'yoga', 'sport', 'olahraga', 'latihan'])) {
-      return tr('ai_exercise', {'phase': label, 'tip': _phaseTip(phase)});
-    }
-
-    if (_has(t, ['sleep', 'tired', 'fatigue', 'tidur', 'lelah', 'capek'])) {
-      return tr('ai_sleep');
-    }
-
-    if (_has(t, ['hello', 'hi', 'hey', 'halo', 'thanks', 'thank', 'terima kasih'])) {
-      return tr('ai_hello', {'name': _displayName()});
-    }
-
-    return tr('ai_fallback');
   }
 
   @override
   Widget build(BuildContext context) {
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-    // Supaya layar digambar ulang saat tema berganti
     context.watchTheme();
+    final chatProvider = context.watch<AiChatProvider>();
+
+    final welcomeMessage = ChatMessage(
+      text: context.tr('ai_welcome', {'name': _displayName()}),
+      isUser: false,
+    );
+
+    final displayItems = <ChatMessage>[
+      welcomeMessage,
+      ...chatProvider.messages.where((m) => m.isUser || m.text.isNotEmpty),
+    ];
+
+    final showTypingDots = chatProvider.isSending &&
+        (chatProvider.messages.isEmpty ||
+            chatProvider.messages.last.isUser ||
+            chatProvider.messages.last.text.isEmpty);
 
     return Scaffold(
       body: Container(
@@ -174,9 +122,11 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
           child: Column(
             children: [
               _buildHeader(),
-              Expanded(child: _buildMessageList()),
-              _buildSuggestions(),
-              _buildInputBar(),
+              Expanded(
+                child: _buildMessageList(displayItems, showTypingDots),
+              ),
+              _buildSuggestions(chatProvider.isSending),
+              _buildInputBar(chatProvider.isSending),
               if (!keyboardOpen)
                 AppBottomNavBar(
                   currentTab: AppNavTab.lunaryAi,
@@ -215,12 +165,17 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
                 const SizedBox(height: 2),
                 Text(
                   context.tr('ai_subtitle'),
-                  style: const TextStyle(fontSize: 12, color: AppColors.darkerSubText),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.darkerSubText,
+                  ),
                 ),
               ],
             ),
           ),
-          AppProfileAvatar(onTap: () => handleAppNavTap(context, AppNavTab.profile)),
+          AppProfileAvatar(
+            onTap: () => handleAppNavTap(context, AppNavTab.profile),
+          ),
         ],
       ),
     );
@@ -230,7 +185,7 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         shape: BoxShape.circle,
         color: Colors.white,
       ),
@@ -246,8 +201,8 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
     );
   }
 
-  Widget _buildMessageList() {
-    final itemCount = _messages.length + (_isTyping ? 1 : 0);
+  Widget _buildMessageList(List<ChatMessage> items, bool showTypingDots) {
+    final itemCount = items.length + (showTypingDots ? 1 : 0);
 
     return ListView.builder(
       controller: _scrollController,
@@ -255,22 +210,79 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: itemCount,
       itemBuilder: (context, index) {
-        if (index == _messages.length) return _buildTypingBubble();
-        return _buildBubble(_messages[index]);
+        if (index == items.length) return _buildTypingBubble();
+        return _buildBubble(items[index]);
       },
     );
   }
 
-  Widget _buildBubble(_ChatMessage msg) {
+  Widget _buildFormattedText(String rawText, bool isUser) {
+    final baseStyle = TextStyle(
+      fontSize: 14,
+      height: 1.4,
+      color: isUser ? Colors.white : AppColors.darkText,
+    );
+
+    if (isUser) {
+      return Text(rawText, style: baseStyle);
+    }
+
+    final spans = <TextSpan>[];
+    final pattern = RegExp(r'(\*\*[^*\n]+?\*\*|\*[^*\n]+?\*)');
+    int lastIndex = 0;
+
+    for (final match in pattern.allMatches(rawText)) {
+      if (match.start > lastIndex) {
+        spans.add(
+          TextSpan(
+            text: rawText.substring(lastIndex, match.start).replaceAll('*', ''),
+            style: baseStyle,
+          ),
+        );
+      }
+
+      final token = match.group(0)!;
+      if (token.startsWith('**') && token.endsWith('**')) {
+        spans.add(
+          TextSpan(
+            text: token.substring(2, token.length - 2),
+            style: baseStyle.copyWith(fontWeight: FontWeight.bold),
+          ),
+        );
+      } else if (token.startsWith('*') && token.endsWith('*')) {
+        spans.add(
+          TextSpan(
+            text: token.substring(1, token.length - 1),
+            style: baseStyle.copyWith(fontWeight: FontWeight.bold),
+          ),
+        );
+      }
+
+      lastIndex = match.end;
+    }
+
+    if (lastIndex < rawText.length) {
+      spans.add(
+        TextSpan(
+          text: rawText.substring(lastIndex).replaceAll('*', ''),
+          style: baseStyle,
+        ),
+      );
+    }
+
+    return RichText(
+      text: TextSpan(children: spans, style: baseStyle),
+    );
+  }
+
+  Widget _buildBubble(ChatMessage msg) {
     final isUser = msg.isUser;
-    final text = msg.isWelcome
-        ? context.tr('ai_welcome', {'name': _displayName()})
-        : msg.text;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment:
+        isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isUser) ...[
@@ -299,14 +311,7 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
                   ),
                 ],
               ),
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                  color: isUser ? Colors.white : AppColors.darkText,
-                ),
-              ),
+              child: _buildFormattedText(msg.text, isUser),
             ),
           ),
         ],
@@ -347,7 +352,7 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
     );
   }
 
-  Widget _buildSuggestions() {
+  Widget _buildSuggestions(bool isSending) {
     final suggestions = _suggestionKeys.map((k) => context.tr(k)).toList();
 
     return SizedBox(
@@ -360,14 +365,16 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           return GestureDetector(
-            onTap: () => _send(suggestions[i]),
+            onTap: isSending ? null : () => _send(suggestions[i]),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(0.9),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.primaryPurple.withOpacity(0.3)),
+                border: Border.all(
+                  color: AppColors.primaryPurple.withOpacity(0.3),
+                ),
               ),
               child: Text(
                 suggestions[i],
@@ -384,7 +391,7 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
     );
   }
 
-  Widget _buildInputBar() {
+  Widget _buildInputBar(bool isSending) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: Row(
@@ -406,11 +413,14 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
               child: TextField(
                 controller: _inputController,
                 textInputAction: TextInputAction.send,
-                onSubmitted: _send,
+                onSubmitted: isSending ? null : _send,
                 style: const TextStyle(fontSize: 14, color: AppColors.darkText),
                 decoration: InputDecoration(
                   hintText: context.tr('ai_hint'),
-                  hintStyle: const TextStyle(fontSize: 14, color: AppColors.subText),
+                  hintStyle: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.subText,
+                  ),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -419,15 +429,21 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
           ),
           const SizedBox(width: 10),
           GestureDetector(
-            onTap: () => _send(_inputController.text),
+            onTap: isSending ? null : () => _send(_inputController.text),
             child: Container(
               width: 48,
               height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _isTyping ? AppColors.primaryPink.withOpacity(0.5) : AppColors.primaryPink,
+                color: isSending
+                    ? AppColors.primaryPink.withOpacity(0.5)
+                    : AppColors.primaryPink,
               ),
-              child: const Icon(Icons.send_rounded, color: Colors.white, size: 22),
+              child: const Icon(
+                Icons.send_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
             ),
           ),
         ],
@@ -436,7 +452,6 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
   }
 }
 
-/// Tiga titik animasi "sedang mengetik"
 class _TypingDots extends StatefulWidget {
   const _TypingDots();
 
@@ -444,7 +459,8 @@ class _TypingDots extends StatefulWidget {
   State<_TypingDots> createState() => _TypingDotsState();
 }
 
-class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
   @override
@@ -470,7 +486,8 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: List.generate(3, (i) {
-            final wave = (math.sin(_controller.value * 2 * math.pi - i * 0.9) + 1) / 2;
+            final wave =
+                (math.sin(_controller.value * 2 * math.pi - i * 0.9) + 1) / 2;
             return Container(
               width: 7,
               height: 7,

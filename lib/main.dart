@@ -1,29 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:flutter/foundation.dart';
+import 'core/providers/ai_chat_provider.dart';
 import 'core/routing/app_router.dart';
 import 'core/providers/cycle_provider.dart';
 import 'core/providers/locale_controller.dart';
 import 'core/theme/app_colors.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    }
+  } on FirebaseException catch (e) {
+    if (e.code != 'duplicate-app') {
+      rethrow;
+    }
+  }
 
-  // Muat tema & bahasa tersimpan sebelum frame pertama supaya tidak berkedip.
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: kDebugMode
+        ? const AndroidDebugProvider()
+        : const AndroidPlayIntegrityProvider(),
+  );
+
   final themeController = ThemeController();
   await themeController.load();
 
   final localeController = LocaleController();
   await localeController.load();
 
-  runApp(LunaryApp(
-    themeController: themeController,
-    localeController: localeController,
-  ));
+  runApp(
+    LunaryApp(
+      themeController: themeController,
+      localeController: localeController,
+    ),
+  );
 }
 
 class LunaryApp extends StatelessWidget {
@@ -43,12 +61,12 @@ class LunaryApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => CycleProvider()),
         ChangeNotifierProvider<ThemeController>.value(value: themeController),
         ChangeNotifierProvider<LocaleController>.value(value: localeController),
+        ChangeNotifierProvider(create: (_) => AiChatProvider()),
       ],
       child: Consumer2<ThemeController, LocaleController>(
         builder: (context, theme, lang, _) => MaterialApp.router(
           title: 'Lunary',
           debugShowCheckedModeBanner: false,
-          // Bahasa aplikasi + terjemahan bawaan Flutter (date picker, tombol OK/Cancel)
           locale: lang.locale,
           supportedLocales: const [Locale('en'), Locale('id')],
           localizationsDelegates: const [
