@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_app_check/firebase_app_check.dart';
-import 'package:flutter/foundation.dart';
 import 'core/providers/ai_chat_provider.dart';
 import 'core/routing/app_router.dart';
 import 'core/providers/cycle_provider.dart';
@@ -16,7 +14,9 @@ Future<void> main() async {
 
   try {
     if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
     }
   } on FirebaseException catch (e) {
     if (e.code != 'duplicate-app') {
@@ -24,11 +24,9 @@ Future<void> main() async {
     }
   }
 
-  await FirebaseAppCheck.instance.activate(
-    providerAndroid: kDebugMode
-        ? const AndroidDebugProvider()
-        : const AndroidPlayIntegrityProvider(),
-  );
+  // App Check dinonaktifkan sementara untuk distribusi APK GitHub Releases (sideload)
+  // selama Firebase AI Logic berada di mode Monitoring.
+  // Aktifkan kembali dengan AndroidPlayIntegrityProvider() saat rilis ke Google Play Store.
 
   final themeController = ThemeController();
   await themeController.load();
@@ -49,10 +47,10 @@ class LunaryApp extends StatelessWidget {
   final LocaleController localeController;
 
   const LunaryApp({
-    Key? key,
+    super.key,
     required this.themeController,
     required this.localeController,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

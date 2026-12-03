@@ -29,7 +29,7 @@ dependencies:
   flutter_native_splash: ^2.4.8
   path_provider: ^2.1.6
   firebase_ai: ^5.2.0
-  firebase_app_check: ^0.5.2
+#  firebase_app_check: ^0.5.2
 
 dev_dependencies:
   flutter_test:
