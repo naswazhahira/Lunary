@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1027377779097-2jlekbev9nqh99j6ojp0drqjcn4jjevt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.womankuat.lunary",
+            "certificate_hash": "57b7df67f70e7d8d1d127810db41d9487a581c30"
+          }
+        },
+        {
           "client_id": "1027377779097-nm1oee81uovi1bnk0e1qptclf6bp5142.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
