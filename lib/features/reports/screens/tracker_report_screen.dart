@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/cycle_provider.dart';
 import '../../../core/services/tracker_store.dart';
@@ -87,14 +88,14 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
     await TrackerStore.setValue(widget.accountId, widget.type, result.date, value);
     await _load();
     if (!mounted) return;
-    _snack('Saved.');
+    _snack(context.trRead('trk_saved'));
   }
 
   Future<void> _deleteEntry(DateTime date) async {
     await TrackerStore.remove(widget.accountId, widget.type, date);
     await _load();
     if (!mounted) return;
-    _snack('Entry deleted.');
+    _snack(context.trRead('trk_deleted'));
   }
 
   @override
@@ -104,13 +105,13 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
     context.watchTheme();
 
     return ReportScaffold(
-      title: info.title,
+      title: context.trOr('tracker_${info.type.name}', info.title),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primaryPurple,
         onPressed: _openAddSheet,
         icon: const Icon(Icons.add, color: Colors.white),
         label: Text(
-          info.accumulate ? 'Add water' : 'Add entry',
+          info.accumulate ? context.tr('trk_add_water') : context.tr('trk_add_entry'),
           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
       ),
@@ -121,11 +122,11 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
         children: [
           _buildChartCard(inRange),
           _buildHistoryCard(),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              'Tip: set a daily reminder in Profile > Reminders so you never forget to log.',
-              style: TextStyle(fontSize: 11.5, color: Colors.grey, height: 1.4),
+              context.tr('trk_tip'),
+              style: const TextStyle(fontSize: 11.5, color: Colors.grey, height: 1.4),
             ),
           ),
         ],
@@ -137,8 +138,8 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
     final info = _info;
 
     return ReportCard(
-      title: info.title,
-      subtitle: info.subtitle,
+    title: context.trOr('tracker_${info.type.name}', info.title),
+    subtitle: context.trOr('tracker_${info.type.name}_sub', info.subtitle),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -146,7 +147,7 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
             spacing: 8,
             children: _ranges
                 .map((d) => ChoiceChip(
-              label: Text('$d days'),
+              label: Text(context.tr('rep_n_days', {'n': '$d'})),
               selected: _rangeDays == d,
               selectedColor: AppColors.primaryPurple.withValues(alpha: 0.18),
               onSelected: (_) => setState(() => _rangeDays = d),
@@ -157,10 +158,12 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
           if (_data.isEmpty)
             ReportEmpty(
               icon: info.icon,
-              message: 'No entries yet. Tap the button below to log your first one.',
+              message: context.tr('trk_empty'),
             )
           else if (inRange.isEmpty)
-            ReportEmpty(icon: info.icon, message: 'No entries in the last $_rangeDays days.')
+            ReportEmpty(
+                icon: info.icon,
+                message: context.tr('trk_empty_range', {'n': '$_rangeDays'}))
           else ...[
               _buildChart(inRange),
               const SizedBox(height: 14),
@@ -218,8 +221,8 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
         ),
         if (markers.isNotEmpty) ...[
           const SizedBox(height: 8),
-          const Text('Dashed line = predicted ovulation day',
-              style: TextStyle(fontSize: 11, color: Color(0xFF26A69A))),
+            Text(context.tr('trk_dashed'),
+            style: const TextStyle(fontSize: 11, color: Color(0xFF26A69A))),
         ],
       ],
     );
@@ -234,11 +237,11 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
 
     return Row(
       children: [
-        Expanded(child: StatChip(label: 'Latest', value: info.format(latest, widget.isMetric))),
+        Expanded(child: StatChip(label: context.tr('trk_latest'), value: info.format(latest, widget.isMetric))),
         const SizedBox(width: 8),
-        Expanded(child: StatChip(label: 'Average', value: info.format(avg, widget.isMetric))),
+        Expanded(child: StatChip(label: context.tr('rep_average'), value: info.format(avg, widget.isMetric))),
         const SizedBox(width: 8),
-        Expanded(child: StatChip(label: 'Highest', value: info.format(highest, widget.isMetric))),
+        Expanded(child: StatChip(label: context.tr('trk_highest'), value: info.format(highest, widget.isMetric))),
       ],
     );
   }
@@ -248,9 +251,9 @@ class _TrackerReportScreenState extends State<TrackerReportScreen> {
     final shown = entries.take(30).toList();
 
     return ReportCard(
-      title: 'History',
+      title: context.tr('trk_history'),
       child: shown.isEmpty
-          ? const Text('Nothing logged yet.', style: TextStyle(fontSize: 12.5, color: Colors.grey))
+          ? Text(context.tr('trk_nothing'), style: const TextStyle(fontSize: 12.5, color: Colors.grey))
           : Column(
         children: [
           for (int i = 0; i < shown.length; i++) ...[
@@ -329,13 +332,15 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
     final raw = _controller.text.trim().replaceAll(',', '.');
     final display = double.tryParse(raw);
     if (display == null) {
-      setState(() => _error = 'Please enter a number.');
+      setState(() => _error = context.trRead('trk_err_number'));
       return;
     }
     final stored = info.toStored(display, widget.isMetric);
     if (stored < info.minValid || stored > info.maxValid) {
-      setState(() => _error =
-      'Please enter a value between ${info.format(info.minValid, widget.isMetric)} and ${info.format(info.maxValid, widget.isMetric)}.');
+      setState(() => _error = context.trRead('trk_err_range', {
+        'min': info.format(info.minValid, widget.isMetric),
+        'max': info.format(info.maxValid, widget.isMetric),
+      }));
       return;
     }
     Navigator.pop(context, _EntryResult(_date, stored));
@@ -362,14 +367,19 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(info.accumulate ? 'Add water' : 'Add ${info.title.toLowerCase()}',
+            Text(
+                info.accumulate
+                    ? context.tr('trk_add_water')
+                    : context.tr('trk_add_item', {
+                  'item': context.trOr('tracker_${info.type.name}', info.title).toLowerCase(),
+                }),
                 style: const TextStyle(
                     fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.darkText)),
             if (info.accumulate)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text("The amount is added to that day's total.",
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(context.tr('trk_water_note'),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ),
             const SizedBox(height: 16),
             InkWell(
@@ -400,7 +410,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                 if (_error != null) setState(() => _error = null);
               },
               decoration: InputDecoration(
-                labelText: info.accumulate ? 'Amount' : 'Value',
+                labelText: info.accumulate ? context.tr('trk_amount') : context.tr('trk_value'),
                 suffixText: unit,
                 errorText: _error,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -436,8 +446,8 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: _submit,
-                child: const Text('Save',
-                    style: TextStyle(
+                child: Text(context.tr('trk_save'),
+                    style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
               ),
             ),

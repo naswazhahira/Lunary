@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/localization/app_strings.dart';
 
 class CycleStatusStat {
   final String value;
@@ -43,7 +44,7 @@ class CycleStatusCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _buildHeader(),
+          _buildHeader(context),
           const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -55,12 +56,12 @@ class CycleStatusCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          'Cycle Status',
+          context.tr('cycle_status'),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,

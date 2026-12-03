@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/bounce_button.dart';
 import '../models/article_model.dart';
@@ -108,7 +109,7 @@ class ArticleDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildContentCard(),
+                  _buildContentCard(context),
                   if (relatedArticles.isNotEmpty) _buildReadNext(context),
                   SizedBox(height: 24 + media.padding.bottom),
                 ],
@@ -149,7 +150,7 @@ class ArticleDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContentCard() {
+  Widget _buildContentCard(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
@@ -191,7 +192,7 @@ class ArticleDetailScreen extends StatelessWidget {
                 const Icon(Icons.schedule_rounded, size: 14, color: AppColors.subText),
                 const SizedBox(width: 4),
                 Text(
-                  '$_readingMinutes min read',
+                  context.tr('art_min_read', {'n': '$_readingMinutes'}),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -216,7 +217,7 @@ class ArticleDetailScreen extends StatelessWidget {
             const SizedBox(height: 18),
             ..._buildContent(article.content),
             const SizedBox(height: 12),
-            _buildDisclaimer(),
+            _buildDisclaimer(context),
           ],
         ),
       ),
@@ -232,10 +233,10 @@ class ArticleDetailScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
             child: Text(
-              'Read Next',
+              context.tr('art_read_next'),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -470,7 +471,7 @@ class ArticleDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDisclaimer() {
+  Widget _buildDisclaimer(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -482,9 +483,9 @@ class ArticleDetailScreen extends StatelessWidget {
         children: [
           Icon(Icons.info_outline_rounded, size: 18, color: AppColors.primaryPurple),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Text(
-              'This is general information, not medical advice. If symptoms persist or feel severe, talk to a doctor.',
+              context.tr('art_disclaimer'),
               style: TextStyle(
                 fontSize: 12,
                 height: 1.5,

@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/providers/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 
-const List<String> _monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-];
-
-String shortDate(DateTime d) => '${d.day} ${_monthNames[d.month - 1]}';
+String shortDate(DateTime d) =>
+    '${d.day} ${AppStrings.get(LocaleController.currentCode, 'mshort_${d.month}')}';
 String fullDate(DateTime d) => '${shortDate(d)} ${d.year}';
 
 /// 28.0 -> "28", 28.5 -> "28.5"

@@ -2,9 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../core/services/cloud_sync.dart';
+import '../../../core/widgets/language_toggle.dart';
 import '../../survey/screens/cycle_survey_screen.dart';
 import '../widgets/goal_illustration.dart';
 import 'onboarding_finish_flow.dart';
@@ -239,11 +241,21 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           ),
           child: _step == 3
               ? OnboardingReadyPage(onReady: _finish)
-              : SafeArea(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 350),
-              child: _buildStep(),
-            ),
+              : Stack(
+            children: [
+              SafeArea(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 350),
+                  child: _buildStep(),
+                ),
+              ),
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 8,
+                left: 0,
+                right: 0,
+                child: const Center(child: LanguageToggle()),
+              ),
+            ],
           ),
         ),
       ),
@@ -277,10 +289,10 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       child: Column(
         children: [
           const SizedBox(height: 40),
-          const Text(
-            'Log your year of birth to make the predictions better',
+          Text(
+            context.tr('ob_year_title'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
               color: AppColors.darkText,
@@ -331,7 +343,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               ],
             ),
           ),
-          _primaryButton('Next', () => setState(() => _step = 2)),
+          _primaryButton(context.tr('ob_next'), () => setState(() => _step = 2)),
         ],
       ),
     );
@@ -354,14 +366,17 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 icon: const Icon(Icons.arrow_back_rounded, color: AppColors.darkText),
               ),
               const Spacer(),
-              TextButton(
-                onPressed: () => setState(() => _step = 3),
-                child: Text(
-                  'Skip',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryPurple,
+              Transform.translate(
+                offset: const Offset(0, -6),
+                child: TextButton(
+                  onPressed: () => setState(() => _step = 3),
+                  child: Text(
+                    context.tr('ob_skip'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryPurple,
+                    ),
                   ),
                 ),
               ),
@@ -373,10 +388,10 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Column(
               children: [
-                const Text(
-                  'What can we help you do?',
+                Text(
+                  context.tr('ob_goals_title'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkText,
@@ -384,9 +399,9 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  "Choose as many as you'd like.",
-                  style: TextStyle(fontSize: 15, color: AppColors.darkerSubText),
+                Text(
+                  context.tr('ob_goals_sub'),
+                  style: const TextStyle(fontSize: 15, color: AppColors.darkerSubText),
                 ),
                 const SizedBox(height: 20),
                 GridView.count(
@@ -405,7 +420,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: _primaryButton(
-            'Continue',
+            context.tr('ob_continue'),
             _selectedGoals.isEmpty ? null : () => setState(() => _step = 3),
           ),
         ),
@@ -454,7 +469,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             GoalIllustration(id: g.id, size: 76),
             const SizedBox(height: 12),
             Text(
-              g.label,
+              context.tr('ob_goal_${g.id}'),
               textAlign: TextAlign.center,
               maxLines: 2,
               style: const TextStyle(
@@ -589,8 +604,8 @@ class _WelcomeContentState extends State<_WelcomeContent>
   @override
   Widget build(BuildContext context) {
     final title = widget.firstName.isEmpty
-        ? 'Nice to meet you!'
-        : 'Nice to meet you, ${widget.firstName}!';
+        ? context.tr('ob_welcome')
+        : context.tr('ob_welcome_name', {'name': widget.firstName});
 
     return Center(
       child: Padding(
@@ -607,15 +622,11 @@ class _WelcomeContentState extends State<_WelcomeContent>
                   height: 104,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [AppColors.primaryPink, AppColors.primaryPurple],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    // Pendar lembut senada dengan gradien
+                    color: Colors.white,
+                    // Pendar lembut
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primaryPink.withValues(alpha: 0.35),
+                        color: AppColors.primaryPurple.withValues(alpha: 0.35),
                         blurRadius: 36,
                         spreadRadius: 2,
                         offset: const Offset(-6, 8),
@@ -633,7 +644,7 @@ class _WelcomeContentState extends State<_WelcomeContent>
                       width: 52,
                       height: 52,
                       child: CustomPaint(
-                        painter: LunaryCrescentPainter(baseColor: Colors.white),
+                        painter: LunaryCrescentPainter(baseColor: AppColors.navActive),
                       ),
                     ),
                   ),
@@ -661,10 +672,10 @@ class _WelcomeContentState extends State<_WelcomeContent>
             const SizedBox(height: 10),
             FadeTransition(
               opacity: _subtitleFade,
-              child: const Text(
-                "Let's personalize Lunary for your cycle.",
+              child: Text(
+                context.tr('ob_welcome_sub'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 15,
                   color: AppColors.darkerSubText,
                   height: 1.4,

@@ -8,6 +8,7 @@ import '../../../core/widgets/app_notification_button.dart';
 import '../../../core/widgets/bounce_button.dart';
 import '../../../core/routing/app_navigation.dart';
 import '../../../core/providers/cycle_provider.dart';
+import '../../../core/localization/app_strings.dart';
 import '../widgets/weekly_calendar.dart';
 import '../../insights/models/article_model.dart';
 import '../../insights/screens/article_detail_screen.dart';
@@ -47,16 +48,16 @@ class HomeScreen extends StatelessWidget {
                         child: Center(child: Icon(Icons.favorite_rounded, color: AppColors.primaryPink, size: 30)),
                       ),
                       const SizedBox(height: 20),
-                      const Text(
-                        'Log Your Symptoms Today?',
+                      Text(
+                        context.tr('popup_title'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.darkText, letterSpacing: -0.5),
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.darkText, letterSpacing: -0.5),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Logging how your body feels regularly helps Lunary AI give you more accurate cycle predictions.',
+                      Text(
+                        context.tr('popup_body'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.4),
+                        style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.4),
                       ),
                       const SizedBox(height: 24),
                       Row(
@@ -69,7 +70,10 @@ class HomeScreen extends StatelessWidget {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                 backgroundColor: Colors.white.withOpacity(0.8),
                               ),
-                              child: const Text('Maybe Later', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.subText)),
+                              child: Text(
+                                context.tr('maybe_later'),
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.subText),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -85,7 +89,10 @@ class HomeScreen extends StatelessWidget {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                 backgroundColor: AppColors.primaryPink,
                               ),
-                              child: const Text('Log Now', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
+                              child: Text(
+                                context.tr('log_now'),
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
                             ),
                           ),
                         ],
@@ -105,6 +112,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cycle = context.watch<CycleProvider>();
     // Supaya layar digambar ulang saat tema berganti
+    // (bahasa sudah otomatis lewat context.tr yang memakai watch)
     context.watchTheme();
 
     return Scaffold(
@@ -129,10 +137,11 @@ class HomeScreen extends StatelessWidget {
                             const SizedBox(height: 20),
                             const WeeklyCalendar(),
                             const SizedBox(height: 36),
-                            _buildCycleRingWidget(cycle),
+                            _buildCycleRingWidget(context, cycle),
                             const SizedBox(height: 32),
                             _buildSectionHeader(
-                              'Articles & Tips for You',
+                              context,
+                              context.tr('articles_tips'),
                                   () => handleAppNavTap(context, AppNavTab.insights),
                             ),
                             const SizedBox(height: 14),
@@ -156,9 +165,9 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  String _displayName() {
+  String _displayName(BuildContext context) {
     final fullName = (globalUserData?['name'] ?? '').trim();
-    if (!isUserLoggedIn || fullName.isEmpty) return 'There!';
+    if (!isUserLoggedIn || fullName.isEmpty) return context.tr('there');
     return fullName.split(' ').first;
   }
 
@@ -172,7 +181,10 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Hi, ${_displayName()}!', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.darkText, letterSpacing: -0.5, height: 1.1)),
+              Text(
+                '${context.tr('hi_name', {'name': _displayName(context)})}!',
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.darkText, letterSpacing: -0.5, height: 1.1),
+              ),
               const SizedBox(height: 8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -180,12 +192,18 @@ class HomeScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(color: AppColors.primaryPink.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
-                    child: Text(cycle.currentPhaseLabel, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryPink, height: 1.0)),
+                    child: Text(
+                      context.phaseLabel(cycle.currentPhase),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryPink, height: 1.0),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   const Text('•', style: TextStyle(fontSize: 12, color: AppColors.darkerSubText, fontWeight: FontWeight.bold)),
                   const SizedBox(width: 8),
-                  Text('Day ${cycle.currentCycleDay}', style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText, fontWeight: FontWeight.w500, height: 1.0)),
+                  Text(
+                    context.tr('day_n', {'n': '${cycle.currentCycleDay}'}),
+                    style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText, fontWeight: FontWeight.w500, height: 1.0),
+                  ),
                 ],
               ),
             ],
@@ -216,13 +234,30 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildCycleRingWidget(CycleProvider cycle) {
+  String _chanceText(BuildContext context, CyclePhase phase) {
+    switch (phase) {
+      case CyclePhase.none:
+        return context.tr('chance_none');
+      case CyclePhase.fertile:
+        return context.tr('chance_high');
+      case CyclePhase.period:
+      case CyclePhase.follicular:
+      case CyclePhase.luteal:
+        return context.tr('chance_low');
+    }
+  }
+
+  Widget _buildCycleRingWidget(BuildContext context, CycleProvider cycle) {
     final hasData = cycle.hasCycleData;
     final phase = cycle.currentPhase;
 
-    final String titleText = hasData ? cycle.currentPhaseLabel : 'No data yet';
-    final String valueText = hasData ? 'Day ${cycle.currentCycleDay}' : '--';
-    final String subtitleText = cycle.pregnancyChanceText;
+    final String titleText =
+    hasData ? context.phaseLabel(phase) : context.tr('no_data_yet');
+    final String valueText = hasData
+        ? context.tr('day_n', {'n': '${cycle.currentCycleDay}'})
+        : '--';
+
+    final String subtitleText = _chanceText(context, phase);
 
     return Center(
       child: SizedBox(
@@ -273,14 +308,17 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title, VoidCallback onSeeAll) {
+  Widget _buildSectionHeader(BuildContext context, String title, VoidCallback onSeeAll) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.darkText)),
         GestureDetector(
           onTap: onSeeAll,
-          child: Text('See All', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryPurple)),
+          child: Text(
+            context.tr('see_all'),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primaryPurple),
+          ),
         ),
       ],
     );
@@ -289,54 +327,25 @@ class HomeScreen extends StatelessWidget {
   Widget _buildHorizontalArticleList(BuildContext context) {
     final List<Article> articles = [
       Article(
-        category: 'Health Tips',
-        title: 'How to Keep Your Mood & Energy Up During the Follicular Phase',
-        summary: 'Learn the right nutrition & light exercise...',
+        category: context.tr('art1_category'),
+        title: context.tr('art1_title'),
+        summary: context.tr('art1_summary'),
         imageUrl: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=600&auto=format&fit=crop',
-        content:
-        'The follicular phase starts on the first day of your period and lasts until ovulation. As estrogen rises, many people notice more energy, better focus, and a brighter mood.\n\n'
-            'Make the Most of Your Energy\n'
-            'This is a great time to start new projects, try more challenging workouts, and be social. Your body recovers faster during this phase, so strength training and cardio feel easier.\n\n'
-            'Nutrition Tips\n'
-            '- Eat iron-rich foods such as spinach, lean beef, and lentils to replenish what you lost during your period.\n'
-            '- Add fresh vegetables, fermented foods, and whole grains to support rising estrogen levels.\n'
-            '- Stay hydrated throughout the day.\n\n'
-            'Light Exercise Ideas\n'
-            'Brisk walking, cycling, swimming, and yoga flows are all good choices. Listen to your body and rest when you need to.',
+        content: context.tr('art1_content'),
       ),
       Article(
-        category: 'Nutrition',
-        title: 'Iron-Rich Foods to Boost Your Stamina',
-        summary: 'The best healthy daily menu recommendations...',
+        category: context.tr('art2_category'),
+        title: context.tr('art2_title'),
+        summary: context.tr('art2_summary'),
         imageUrl: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?q=80&w=600&auto=format&fit=crop',
-        content:
-        'Iron is essential for producing red blood cells that carry oxygen throughout your body. During your period, you lose iron through bleeding, which can leave you feeling tired, dizzy, or weak.\n\n'
-            'Best Iron Sources\n'
-            '- Spinach, kale, and other leafy greens\n'
-            '- Lean red meat, chicken, and liver\n'
-            '- Lentils, chickpeas, and kidney beans\n'
-            '- Tofu, tempeh, and pumpkin seeds\n'
-            '- Eggs and fortified cereals\n\n'
-            'Boost Absorption\n'
-            'Pair iron-rich foods with vitamin C, such as oranges, strawberries, tomatoes, or bell peppers. Try to avoid drinking tea or coffee with your meals, as they can reduce iron absorption.\n\n'
-            'If you often feel extremely tired or look pale, talk to a doctor about checking for iron deficiency.',
+        content: context.tr('art2_content'),
       ),
       Article(
-        category: 'Exercise',
-        title: 'Gentle Yoga Poses for Your Cycle',
-        summary: 'Safe stretches to relax your muscles...',
+        category: context.tr('art3_category'),
+        title: context.tr('art3_title'),
+        summary: context.tr('art3_summary'),
         imageUrl: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?q=80&w=600&auto=format&fit=crop',
-        content:
-        'Gentle movement improves blood circulation in the pelvic area and can ease cramps, bloating, and tension without overloading your body.\n\n'
-            '1. Child\'s Pose (Balasana)\n'
-            'Sit back on your heels and lower your chest toward the floor, arms extended forward. This stretches the lower back and relaxes the hips.\n\n'
-            '2. Cat-Cow Pose\n'
-            'On hands and knees, alternate between arching and rounding your spine. It loosens the spine and gently massages the abdominal muscles.\n\n'
-            '3. Reclining Butterfly Pose\n'
-            'Lie on your back, bring the soles of your feet together, and let your knees fall open. This opens the hips and calms the nervous system.\n\n'
-            '4. Legs-Up-the-Wall Pose\n'
-            'Rest your legs against a wall for 5 to 10 minutes to relieve heaviness and lower back discomfort.\n\n'
-            'Hold each pose for 5 to 8 slow breaths, and stop if anything feels painful.',
+        content: context.tr('art3_content'),
       ),
     ];
 

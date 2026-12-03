@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../localization/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../routing/app_navigation.dart';
 
@@ -19,31 +20,31 @@ class AppBottomNavBar extends StatelessWidget {
         'tab': AppNavTab.cycle,
         'icon': Icons.water_drop_outlined,
         'activeIcon': Icons.water_drop,
-        'label': 'Cycle',
+        'label': 'nav_cycle',
       },
       {
         'tab': AppNavTab.calendar,
         'icon': Icons.calendar_today_outlined,
         'activeIcon': Icons.calendar_today_rounded,
-        'label': 'Calendar',
+        'label': 'nav_calendar',
       },
       {
         'tab': AppNavTab.lunaryAi,
         'icon': 'custom_moon',
         'activeIcon': 'custom_moon',
-        'label': 'Lunary AI',
+        'label': 'nav_lunary_ai',
       },
       {
         'tab': AppNavTab.insights,
         'icon': Icons.menu_book_rounded,
         'activeIcon': Icons.menu_book_rounded,
-        'label': 'Insights',
+        'label': 'nav_insights',
       },
       {
         'tab': AppNavTab.profile,
         'icon': Icons.person_outline_rounded,
         'activeIcon': Icons.person_rounded,
-        'label': 'Profile',
+        'label': 'nav_profile',
       },
     ];
 
@@ -69,7 +70,7 @@ class AppBottomNavBar extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (item['label'] == 'Lunary AI')
+                if (tab == AppNavTab.lunaryAi)
                   SizedBox(
                     width: 24,
                     height: 24,
@@ -87,7 +88,7 @@ class AppBottomNavBar extends StatelessWidget {
                   ),
                 const SizedBox(height: 6),
                 Text(
-                  item['label'] as String,
+                  context.tr(item['label'] as String),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,

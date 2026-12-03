@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'register_screen.dart';
 import 'social_login_row.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/widgets/language_toggle.dart';
 import 'phone_login_screen.dart';
 
 /// Akun yang didaftarkan, disimpan di memori selama aplikasi berjalan,
@@ -29,7 +31,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  String? _errorMessage;
+  // Pesan error disimpan sebagai KEY (diterjemahkan saat dirender, jadi ikut
+  // berganti saat bahasa diubah) atau teks mentah dari AuthService.
+  String? _errorKey;
+  String? _errorRaw;
   bool _loading = false;
 
   static const Color _bgStart = Color(0xFFEEEBFF);
@@ -50,9 +55,22 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  void _setErrorKey(String key) => setState(() {
+    _errorKey = key;
+    _errorRaw = null;
+  });
+
+  void _setErrorRaw(String message) => setState(() {
+    _errorKey = null;
+    _errorRaw = message;
+  });
+
   void _clearError() {
-    if (_errorMessage != null) {
-      setState(() => _errorMessage = null);
+    if (_errorKey != null || _errorRaw != null) {
+      setState(() {
+        _errorKey = null;
+        _errorRaw = null;
+      });
     }
   }
 
@@ -73,7 +91,8 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() {
         _emailController.text = email;
         _passwordController.clear();
-        _errorMessage = null;
+        _errorKey = null;
+        _errorRaw = null;
       });
     } else {
       // Daftar lewat Google/Facebook/Phone: langsung dianggap login
@@ -88,18 +107,19 @@ class _LoginScreenState extends State<LoginScreen> {
     final password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
-      setState(() => _errorMessage = 'Please fill in all fields!');
+      _setErrorKey('au_err_fill');
       return;
     }
 
     if (!_emailRegex.hasMatch(email)) {
-      setState(() => _errorMessage = 'Please enter a valid email address');
+      _setErrorKey('au_err_email');
       return;
     }
 
     setState(() {
       _loading = true;
-      _errorMessage = null;
+      _errorKey = null;
+      _errorRaw = null;
     });
 
     try {
@@ -108,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pop(context, user);
     } on AuthException catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = e.message);
+      _setErrorRaw(e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -118,7 +138,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_loading) return;
     setState(() {
       _loading = true;
-      _errorMessage = null;
+      _errorKey = null;
+      _errorRaw = null;
     });
 
     try {
@@ -127,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (user != null) Navigator.pop(context, user); // null = dibatalkan
     } on AuthException catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = e.message);
+      _setErrorRaw(e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -143,72 +164,88 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _showForgotPasswordDialog() async {
     final controller = TextEditingController(text: _emailController.text.trim());
-    String? error;
+    String? errorKey;
+    String? errorRaw;
     bool sending = false;
 
     final sent = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Reset password'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Enter your email and we will send you a link to reset your password.',
-                style: TextStyle(fontSize: 13, height: 1.4),
+        builder: (context, setDialogState) {
+          final errorText = errorKey != null ? context.tr(errorKey!) : errorRaw;
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Text(context.tr('au_reset_title')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr('au_reset_body'),
+                  style: const TextStyle(fontSize: 13, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: controller,
+                  keyboardType: TextInputType.emailAddress,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: context.tr('au_email_hint'),
+                    errorText: errorText,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: sending ? null : () => Navigator.pop(dialogContext, false),
+                child: Text(context.tr('cancel')),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.emailAddress,
-                autofocus: true,
-                decoration: InputDecoration(hintText: 'Enter your email', errorText: error),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: _primaryPurple),
+                onPressed: sending
+                    ? null
+                    : () async {
+                  final email = controller.text.trim();
+                  if (!_emailRegex.hasMatch(email)) {
+                    setDialogState(() {
+                      errorKey = 'au_err_email';
+                      errorRaw = null;
+                    });
+                    return;
+                  }
+                  setDialogState(() {
+                    sending = true;
+                    errorKey = null;
+                    errorRaw = null;
+                  });
+                  try {
+                    await AuthService.instance.sendPasswordReset(email);
+                    if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+                  } on AuthException catch (e) {
+                    setDialogState(() {
+                      sending = false;
+                      errorKey = null;
+                      errorRaw = e.message;
+                    });
+                  }
+                },
+                child: Text(
+                  context.tr('au_send_link'),
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: sending ? null : () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: _primaryPurple),
-              onPressed: sending
-                  ? null
-                  : () async {
-                final email = controller.text.trim();
-                if (!_emailRegex.hasMatch(email)) {
-                  setDialogState(() => error = 'Please enter a valid email address');
-                  return;
-                }
-                setDialogState(() {
-                  sending = true;
-                  error = null;
-                });
-                try {
-                  await AuthService.instance.sendPasswordReset(email);
-                  if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-                } on AuthException catch (e) {
-                  setDialogState(() {
-                    sending = false;
-                    error = e.message;
-                  });
-                }
-              },
-              child: const Text('Send link', style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
 
     if (sent == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('If that email is registered, a reset link has been sent. Check your inbox and spam folder.'),
+        SnackBar(
+          content: Text(context.trRead('au_reset_sent')),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -218,7 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _socialComingSoon(String provider) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$provider login is coming soon'),
+        content: Text(context.trRead('au_coming_soon', {'provider': provider})),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -226,6 +263,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final errorText = _errorKey != null ? context.tr(_errorKey!) : _errorRaw;
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -236,210 +275,233 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF6B46C1).withOpacity(0.08),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Color(0xFFA78BFA),
-                            Color(0xFF7C3AED),
-                            Color(0xFF6D28D9),
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF7C3AED).withOpacity(0.3),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.person,
-                        size: 44,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Login',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: _textDark,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    _buildInputGroup(
-                      label: 'Email',
-                      child: _buildTextField(
-                        controller: _emailController,
-                        hintText: 'Enter your email',
-                        icon: Icons.email_outlined,
-                        keyboardType: TextInputType.emailAddress,
-                        onChanged: (_) => _clearError(),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildInputGroup(
-                      label: 'Password',
-                      child: _buildTextField(
-                        controller: _passwordController,
-                        hintText: 'Enter your password',
-                        icon: Icons.lock_outline,
-                        isPassword: true,
-                        onChanged: (_) => _clearError(),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: GestureDetector(
-
-                        onTap: _showForgotPasswordDialog,
-
-                        child: const Text(
-                          'Forgot password?',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: _primaryPurple,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 16),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              _errorMessage!,
-                              style: const TextStyle(color: Colors.redAccent, fontSize: 11, fontWeight: FontWeight.w500),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    Container(
-                      width: double.infinity,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        gradient: const LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [_primaryGradientStart, _primaryGradientEnd],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF6D28D9).withOpacity(0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                        ),
-                        onPressed: _loading ? null : _handleLogin,
-                        child: _loading
-                            ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                            : const Text(
-                          'Log In',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: const [
-                        Expanded(child: Divider(color: Color(0xFFE5E7EB), thickness: 1)),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 10),
-                          child: Text('or continue with', style: TextStyle(fontSize: 11, color: Color(0xFF9CA3AF))),
-                        ),
-                        Expanded(child: Divider(color: Color(0xFFE5E7EB), thickness: 1)),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    SocialLoginRow(
-                      size: 44,
-                      onGoogleTap: _handleGoogle,
-                      onPhoneTap: _handlePhone,
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          "Don't have an account? ",
-                          style: TextStyle(fontSize: 12, color: _textSubtle),
-                        ),
-                        GestureDetector(
-                          onTap: _openRegister,
-                          child: Row(
-                            children: const [
-                              Text(
-                                'Sign Up',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: _primaryPurple,
-                                ),
-                              ),
-                              SizedBox(width: 2),
-                              Icon(Icons.arrow_forward_ios_rounded, size: 10, color: _primaryPurple),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+          child: Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: LanguageToggle(),
                 ),
               ),
-            ),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF6B46C1).withOpacity(0.08),
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 76,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Color(0xFFA78BFA),
+                                  Color(0xFF7C3AED),
+                                  Color(0xFF6D28D9),
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF7C3AED).withOpacity(0.3),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.person,
+                              size: 44,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            context.tr('au_login_title'),
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: _textDark,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          _buildInputGroup(
+                            label: context.tr('au_email'),
+                            child: _buildTextField(
+                              controller: _emailController,
+                              hintText: context.tr('au_email_hint'),
+                              icon: Icons.email_outlined,
+                              keyboardType: TextInputType.emailAddress,
+                              onChanged: (_) => _clearError(),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildInputGroup(
+                            label: context.tr('au_password'),
+                            child: _buildTextField(
+                              controller: _passwordController,
+                              hintText: context.tr('au_password_hint'),
+                              icon: Icons.lock_outline,
+                              isPassword: true,
+                              onChanged: (_) => _clearError(),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: GestureDetector(
+                              onTap: _showForgotPasswordDialog,
+                              child: Text(
+                                context.tr('au_forgot'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: _primaryPurple,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (errorText != null) ...[
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                const Icon(Icons.error_outline_rounded,
+                                    color: Colors.redAccent, size: 16),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    errorText,
+                                    style: const TextStyle(
+                                        color: Colors.redAccent,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          Container(
+                            width: double.infinity,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(24),
+                              gradient: const LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [_primaryGradientStart, _primaryGradientEnd],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF6D28D9).withOpacity(0.3),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(24),
+                                ),
+                              ),
+                              onPressed: _loading ? null : _handleLogin,
+                              child: _loading
+                                  ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
+                              )
+                                  : Text(
+                                context.tr('au_login_btn'),
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              const Expanded(
+                                  child: Divider(color: Color(0xFFE5E7EB), thickness: 1)),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                child: Text(
+                                  context.tr('au_or_continue'),
+                                  style: const TextStyle(
+                                      fontSize: 11, color: Color(0xFF9CA3AF)),
+                                ),
+                              ),
+                              const Expanded(
+                                  child: Divider(color: Color(0xFFE5E7EB), thickness: 1)),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          SocialLoginRow(
+                            size: 44,
+                            onGoogleTap: _handleGoogle,
+                            onPhoneTap: _handlePhone,
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '${context.tr('au_no_account')} ',
+                                style: const TextStyle(fontSize: 12, color: _textSubtle),
+                              ),
+                              GestureDetector(
+                                onTap: _openRegister,
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      context.tr('au_signup'),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: _primaryPurple,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    const Icon(Icons.arrow_forward_ios_rounded,
+                                        size: 10, color: _primaryPurple),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -452,7 +514,8 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4B5563)),
+          style: const TextStyle(
+              fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF4B5563)),
         ),
         const SizedBox(height: 6),
         child,

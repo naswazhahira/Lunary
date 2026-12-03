@@ -4,12 +4,16 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/cycle_provider.dart';
 import '../../../core/routing/app_navigation.dart';
 import '../../../core/services/cycle_settings.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../reports/screens/cycle_report_screen.dart';
 import '../../reports/widgets/report_widgets.dart';
 
 const Color _okColor = Color(0xFF3AB795);
 const Color _warnColor = Color(0xFFF0A868);
 const Color _noDataColor = Color(0xFF9CA3AF);
+
+/// Fungsi penerjemah yang dikirim ke pembuat info (fungsi di luar class tidak punya context).
+typedef _Tr = String Function(String key, [Map<String, String>? args]);
 
 /// Data untuk bar rentang (posisi nilai pengguna terhadap rentang umum).
 class _RangeData {
@@ -52,17 +56,17 @@ class _TypeInfo {
   bool get hasData => color != _noDataColor;
 }
 
-const String _logAction = 'Log your period in Calendar';
+_TypeInfo _cycleLengthInfo(double? avg, _Tr t) {
+  final title = t('rep_cycle_length');
 
-_TypeInfo _cycleLengthInfo(double? avg) {
   if (avg == null) {
-    return const _TypeInfo(
-      title: 'Cycle length',
-      label: 'No data yet',
-      desc: 'Log at least two periods in the Calendar, or fill in your cycle length in Cycle and ovulation.',
+    return _TypeInfo(
+      title: title,
+      label: t('no_data_yet'),
+      desc: t('ct_cl_none_desc'),
       color: _noDataColor,
       icon: Icons.autorenew_rounded,
-      actionLabel: _logAction,
+      actionLabel: t('ct_log_action'),
     );
   }
 
@@ -71,9 +75,9 @@ _TypeInfo _cycleLengthInfo(double? avg) {
 
   if (avg < 21) {
     return _TypeInfo(
-      title: 'Cycle length',
-      label: 'Short',
-      desc: 'Your cycle averages $v days, shorter than 21 days. Periods come more often than usual.',
+      title: title,
+      label: t('ct_label_short'),
+      desc: t('ct_cl_short_desc', {'v': v}),
       color: _warnColor,
       icon: Icons.autorenew_rounded,
       range: range,
@@ -81,25 +85,27 @@ _TypeInfo _cycleLengthInfo(double? avg) {
   }
   if (avg > 35) {
     return _TypeInfo(
-      title: 'Cycle length',
-      label: 'Long',
-      desc: 'Your cycle averages $v days, longer than 35 days. Periods come less often than usual.',
+      title: title,
+      label: t('ct_label_long'),
+      desc: t('ct_cl_long_desc', {'v': v}),
       color: _warnColor,
       icon: Icons.autorenew_rounded,
       range: range,
     );
   }
   return _TypeInfo(
-    title: 'Cycle length',
-    label: 'Typical',
-    desc: 'Your cycle averages $v days, within the common 21 to 35 day range.',
+    title: title,
+    label: t('ct_label_typical'),
+    desc: t('ct_cl_typ_desc', {'v': v}),
     color: _okColor,
     icon: Icons.autorenew_rounded,
     range: range,
   );
 }
 
-_TypeInfo _regularityInfo(List<int> lengths) {
+_TypeInfo _regularityInfo(List<int> lengths, _Tr t) {
+  final title = t('ct_regularity');
+
   if (lengths.length >= 3) {
     final variation = CycleStats.maxOf(lengths) - CycleStats.minOf(lengths);
     final range = _RangeData(
@@ -112,19 +118,18 @@ _TypeInfo _regularityInfo(List<int> lengths) {
 
     if (variation <= 7) {
       return _TypeInfo(
-        title: 'Regularity',
-        label: 'Regular',
-        desc:
-        'Your cycles differ by only $variation day${variation == 1 ? '' : 's'}, so predictions should be fairly reliable.',
+        title: title,
+        label: t('ct_label_regular'),
+        desc: t(variation == 1 ? 'ct_reg_ok_one' : 'ct_reg_ok_many', {'n': '$variation'}),
         color: _okColor,
         icon: Icons.timeline_rounded,
         range: range,
       );
     }
     return _TypeInfo(
-      title: 'Regularity',
-      label: 'Irregular',
-      desc: 'Your cycles differ by $variation days. Treat predictions as estimates and keep logging every period.',
+      title: title,
+      label: t('ct_label_irregular'),
+      desc: t('ct_reg_irr_desc', {'n': '$variation'}),
       color: _warnColor,
       icon: Icons.timeline_rounded,
       range: range,
@@ -132,35 +137,37 @@ _TypeInfo _regularityInfo(List<int> lengths) {
   }
 
   if (CycleSettings.irregularCycle) {
-    return const _TypeInfo(
-      title: 'Regularity',
-      label: 'Irregular',
-      desc: 'You told us your cycle is irregular. Treat predictions as estimates and keep logging.',
+    return _TypeInfo(
+      title: title,
+      label: t('ct_label_irregular'),
+      desc: t('ct_reg_told_desc'),
       color: _warnColor,
       icon: Icons.timeline_rounded,
-      actionLabel: _logAction,
+      actionLabel: t('ct_log_action'),
     );
   }
 
-  return const _TypeInfo(
-    title: 'Regularity',
-    label: 'Not enough data',
-    desc: 'Lunary needs at least 3 logged cycles to tell how regular your cycle is.',
+  return _TypeInfo(
+    title: title,
+    label: t('ct_label_not_enough'),
+    desc: t('ct_reg_none_desc'),
     color: _noDataColor,
     icon: Icons.timeline_rounded,
-    actionLabel: _logAction,
+    actionLabel: t('ct_log_action'),
   );
 }
 
-_TypeInfo _periodLengthInfo(double? avg) {
+_TypeInfo _periodLengthInfo(double? avg, _Tr t) {
+  final title = t('ct_period_duration');
+
   if (avg == null) {
-    return const _TypeInfo(
-      title: 'Period duration',
-      label: 'No data yet',
-      desc: 'Complete a period in the Calendar, or fill in your period length in Cycle and ovulation.',
+    return _TypeInfo(
+      title: title,
+      label: t('no_data_yet'),
+      desc: t('ct_pd_none_desc'),
       color: _noDataColor,
       icon: Icons.water_drop_outlined,
-      actionLabel: _logAction,
+      actionLabel: t('ct_log_action'),
     );
   }
 
@@ -169,9 +176,9 @@ _TypeInfo _periodLengthInfo(double? avg) {
 
   if (avg < 3) {
     return _TypeInfo(
-      title: 'Period duration',
-      label: 'Short',
-      desc: 'Your period averages $v days, shorter than the common 3 to 7 days.',
+      title: title,
+      label: t('ct_label_short'),
+      desc: t('ct_pd_short_desc', {'v': v}),
       color: _warnColor,
       icon: Icons.water_drop_outlined,
       range: range,
@@ -179,18 +186,18 @@ _TypeInfo _periodLengthInfo(double? avg) {
   }
   if (avg > 7) {
     return _TypeInfo(
-      title: 'Period duration',
-      label: 'Long',
-      desc: 'Your period averages $v days, longer than the common 3 to 7 days.',
+      title: title,
+      label: t('ct_label_long'),
+      desc: t('ct_pd_long_desc', {'v': v}),
       color: _warnColor,
       icon: Icons.water_drop_outlined,
       range: range,
     );
   }
   return _TypeInfo(
-    title: 'Period duration',
-    label: 'Typical',
-    desc: 'Your period averages $v days, within the common 3 to 7 day range.',
+    title: title,
+    label: t('ct_label_typical'),
+    desc: t('ct_pd_typ_desc', {'v': v}),
     color: _okColor,
     icon: Icons.water_drop_outlined,
     range: range,
@@ -206,6 +213,8 @@ class CycleTypeScreen extends StatelessWidget {
     // Supaya layar digambar ulang saat tema berganti
     context.watchTheme();
 
+    String t(String key, [Map<String, String>? args]) => context.tr(key, args);
+
     final stats = CycleStats.from(cycle.loggedPeriodDates);
 
     final hasCycles = stats.cycleLengths.isNotEmpty;
@@ -219,9 +228,9 @@ class CycleTypeScreen extends StatelessWidget {
         : CycleSettings.periodLength?.toDouble();
 
     final infos = [
-      _cycleLengthInfo(avgCycle),
-      _regularityInfo(stats.cycleLengths),
-      _periodLengthInfo(avgPeriod),
+      _cycleLengthInfo(avgCycle, t),
+      _regularityInfo(stats.cycleLengths, t),
+      _periodLengthInfo(avgPeriod, t),
     ];
 
     // Hanya item yang punya data yang dihitung, supaya item "belum ada data"
@@ -233,28 +242,27 @@ class CycleTypeScreen extends StatelessWidget {
 
     String source;
     if (hasCycles) {
-      source =
-      'Based on ${stats.cycleLengths.length} logged cycle${stats.cycleLengths.length == 1 ? '' : 's'}';
+      final n = stats.cycleLengths.length;
+      source = t(n == 1 ? 'ct_src_cycles_one' : 'ct_src_cycles_many', {'n': '$n'});
     } else if (hasAny) {
-      source = 'Based on your survey / cycle settings';
+      source = t('ct_src_survey');
     } else {
-      source = 'No data yet';
+      source = t('no_data_yet');
     }
 
     return ReportScaffold(
-      title: 'Cycle type',
+      title: t('ct_screen_title'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _buildSummary(infos, allGood, hasAny, missingSome, source),
+          _buildSummary(context, infos, allGood, hasAny, missingSome, source),
           ...infos.map((i) => _buildTile(context, i)),
-          _buildGuide(),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
+          _buildGuide(context),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              'This is general information based on what you logged, not a diagnosis. '
-                  'If your cycle changes suddenly, bleeding is very heavy, or pain is severe, talk to a doctor.',
-              style: TextStyle(fontSize: 11.5, color: Colors.grey, height: 1.4),
+              t('ct_disclaimer'),
+              style: const TextStyle(fontSize: 11.5, color: Colors.grey, height: 1.4),
             ),
           ),
         ],
@@ -263,6 +271,7 @@ class CycleTypeScreen extends StatelessWidget {
   }
 
   Widget _buildSummary(
+      BuildContext context,
       List<_TypeInfo> infos,
       bool allGood,
       bool hasAny,
@@ -273,16 +282,14 @@ class CycleTypeScreen extends StatelessWidget {
     final String sub;
 
     if (!hasAny) {
-      headline = 'Your cycle type will show up here';
-      sub = 'Log your periods in the Calendar to get started.';
+      headline = context.tr('ct_head_none');
+      sub = context.tr('ct_sub_none');
     } else if (allGood) {
-      headline = 'Your cycle looks typical';
-      sub = missingSome
-          ? 'Everything we can measure is within the common range. Log more cycles for a fuller picture.'
-          : 'Everything is within the common range.';
+      headline = context.tr('ct_head_good');
+      sub = missingSome ? context.tr('ct_sub_good_more') : context.tr('ct_sub_good');
     } else {
-      headline = 'Your cycle has some variations';
-      sub = 'Variations are common. Keep logging so Lunary can learn your pattern.';
+      headline = context.tr('ct_head_var');
+      sub = context.tr('ct_sub_var');
     }
 
     return Container(
@@ -430,19 +437,19 @@ class CycleTypeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildGuide() {
-    const items = [
-      ['Typical cycle', '21 to 35 days between the first day of one period and the next.'],
-      ['Short cycle', 'Under 21 days. Can happen in adolescence or with hormonal changes.'],
-      ['Long cycle', 'Over 35 days. Stress, weight changes, PCOS, or thyroid issues can be factors.'],
-      ['Irregular cycle', 'Cycle length varies by more than about 7 days from month to month.'],
-      ['Short period', 'Bleeding for less than 3 days. Often harmless, but mention it to a doctor if it is new for you.'],
-      ['Long period', 'Bleeding for more than 7 days. Worth checking with a doctor if it happens repeatedly.'],
+  Widget _buildGuide(BuildContext context) {
+    final items = [
+      [context.tr('ct_g1_t'), context.tr('ct_g1_d')],
+      [context.tr('ct_g2_t'), context.tr('ct_g2_d')],
+      [context.tr('ct_g3_t'), context.tr('ct_g3_d')],
+      [context.tr('ct_g4_t'), context.tr('ct_g4_d')],
+      [context.tr('ct_g5_t'), context.tr('ct_g5_d')],
+      [context.tr('ct_g6_t'), context.tr('ct_g6_d')],
     ];
 
     return ReportCard(
-      title: 'Know the types',
-      subtitle: 'Quick guide to the terms above',
+      title: context.tr('ct_guide_title'),
+      subtitle: context.tr('ct_guide_sub'),
       child: Column(
         children: [
           for (int i = 0; i < items.length; i++) ...[
@@ -571,7 +578,10 @@ class _RangeBar extends StatelessWidget {
           children: [
             Text(_n(data.min), style: const TextStyle(fontSize: 10.5, color: Colors.grey)),
             Text(
-              'Typical: ${_n(data.typicalStart)} to ${_n(data.typicalEnd)} days',
+              context.tr('ct_typical_range', {
+                'a': _n(data.typicalStart),
+                'b': _n(data.typicalEnd),
+              }),
               style: const TextStyle(fontSize: 10.5, color: _okColor, fontWeight: FontWeight.w600),
             ),
             Text('${_n(data.max)}+', style: const TextStyle(fontSize: 10.5, color: Colors.grey)),

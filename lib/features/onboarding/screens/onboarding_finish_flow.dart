@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/services/cloud_sync.dart';
 import '../../../core/services/tracker_store.dart';
 import '../../../core/theme/app_colors.dart';
@@ -143,7 +144,7 @@ class _OnboardingReadyPageState extends State<OnboardingReadyPage>
                   ),
                 ),
                 const Spacer(flex: 3),
-                _pinkButton("I'm ready", widget.onReady, width: 210),
+                _pinkButton(context.tr('ob_ready_btn'), widget.onReady, width: 210),
                 const SizedBox(height: 36),
               ],
             ),
@@ -170,10 +171,10 @@ class _OnboardingReadyPageState extends State<OnboardingReadyPage>
               ),
             ],
           ),
-          child: const Text(
-            'Ready to start prioritizing your health with Lunary?',
+          child: Text(
+            context.tr('ob_ready_text'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               color: AppColors.darkText,
@@ -553,7 +554,7 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
           TextButton(
             onPressed: _next,
             child: Text(
-              'Skip',
+              context.tr('ob_skip'),
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
@@ -572,8 +573,8 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
 
   Widget _symptomsPage() {
     final title = widget.firstName.isEmpty
-        ? 'How do you feel today?'
-        : '${widget.firstName}, how do you feel today?';
+        ? context.tr('ob_feel_title')
+        : context.tr('ob_feel_title_name', {'name': widget.firstName});
 
     return Column(
       key: const ValueKey('page_symptoms'),
@@ -583,10 +584,10 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 12),
             child: Column(
               children: [
-                const Text(
-                  'Your cycle can impact how you feel.',
+                Text(
+                  context.tr('ob_feel_sub'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 15, color: AppColors.darkerSubText),
+                  style: const TextStyle(fontSize: 15, color: AppColors.darkerSubText),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -601,9 +602,9 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
                   ),
                 ),
                 const SizedBox(height: 28),
-                const Text(
-                  'Select your symptoms',
-                  style: TextStyle(
+                Text(
+                  context.tr('ob_select_symptoms'),
+                  style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: AppColors.darkerSubText,
@@ -625,7 +626,7 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
-          child: _pinkButton('Next', _symptoms.isEmpty ? null : _next),
+          child: _pinkButton(context.tr('ob_next'), _symptoms.isEmpty ? null : _next),
         ),
       ],
     );
@@ -683,7 +684,7 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
           ),
           const SizedBox(height: 8),
           Text(
-            s.label,
+            context.tr('ob_sym_${s.id}'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -708,21 +709,21 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
       key: const ValueKey('page_height'),
       children: [
         const SizedBox(height: 28),
-        const Text(
-          'How tall are you?',
-          style: TextStyle(
+        Text(
+          context.tr('ob_height_title'),
+          style: const TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
             color: AppColors.darkText,
           ),
         ),
         const SizedBox(height: 10),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Text(
-            'Adding your height helps us improve your cycle predictions.',
+            context.tr('ob_height_sub'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: AppColors.darkerSubText, height: 1.4),
+            style: const TextStyle(fontSize: 15, color: AppColors.darkerSubText, height: 1.4),
           ),
         ),
         const SizedBox(height: 24),
@@ -766,7 +767,7 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-          child: _pinkButton('Next', () {
+          child: _pinkButton(context.tr('ob_next'), () {
             _heightSet = true;
             _next();
           }),
@@ -788,21 +789,21 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
       key: const ValueKey('page_weight'),
       children: [
         const SizedBox(height: 28),
-        const Text(
-          'How much do you weigh?',
-          style: TextStyle(
+        Text(
+          context.tr('ob_weight_title'),
+          style: const TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w800,
             color: AppColors.darkText,
           ),
         ),
         const SizedBox(height: 10),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Text(
-            'Your weight helps us personalize your insights. You can change it anytime.',
+            context.tr('ob_weight_sub'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: AppColors.darkerSubText, height: 1.4),
+            style: const TextStyle(fontSize: 15, color: AppColors.darkerSubText, height: 1.4),
           ),
         ),
         const SizedBox(height: 24),
@@ -836,7 +837,7 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-          child: _pinkButton('Next', () {
+          child: _pinkButton(context.tr('ob_next'), () {
             _weightSet = true;
             _next();
           }),
@@ -915,7 +916,10 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
         color: AppColors.primaryPurple.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(children: [seg('Metric (cm, kg)', true), seg('Imperial (ft, lb)', false)]),
+      child: Row(children: [
+        seg(context.tr('ob_metric'), true),
+        seg(context.tr('ob_imperial'), false),
+      ]),
     );
   }
 
@@ -1117,10 +1121,10 @@ class _CommitPageState extends State<_CommitPage> with TickerProviderStateMixin 
                   child: Column(
                     children: [
                       const SizedBox(height: 70),
-                      const Text(
-                        "Let's make Lunary work for you",
+                      Text(
+                        context.tr('ob_commit_title'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: AppColors.darkText,
@@ -1128,10 +1132,10 @@ class _CommitPageState extends State<_CommitPage> with TickerProviderStateMixin 
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Understand your cycle, know your body better and be ready for anything.',
+                      Text(
+                        context.tr('ob_commit_sub'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 16,
                           color: AppColors.darkerSubText,
                           height: 1.4,
@@ -1141,7 +1145,7 @@ class _CommitPageState extends State<_CommitPage> with TickerProviderStateMixin 
                       _holdButton(),
                       const SizedBox(height: 24),
                       Text(
-                        'Tap and hold on the Lunary logo to commit.',
+                        context.tr('ob_commit_hint'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 15,
@@ -1192,10 +1196,10 @@ class _CommitPageState extends State<_CommitPage> with TickerProviderStateMixin 
                       height: 140 + 50 * v,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.primaryPink.withValues(alpha: 0.10 + 0.12 * v),
+                        color: AppColors.primaryPurple.withValues(alpha: 0.10 + 0.12 * v),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryPink.withValues(alpha: 0.25 + 0.3 * v),
+                            color: AppColors.primaryPurple.withValues(alpha: 0.25 + 0.3 * v),
                             blurRadius: 30 + 30 * v,
                             spreadRadius: 6 + 14 * v,
                           ),
@@ -1211,20 +1215,16 @@ class _CommitPageState extends State<_CommitPage> with TickerProviderStateMixin 
                     Container(
                       width: 132,
                       height: 132,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [AppColors.primaryPink, AppColors.primaryPurple],
-                        ),
+                        color: Colors.white,
                       ),
                       child: Center(
                         child: SizedBox(
                           width: 58,
                           height: 58,
                           child: CustomPaint(
-                            painter: LunaryCrescentPainter(baseColor: Colors.white),
+                            painter: LunaryCrescentPainter(baseColor: AppColors.navActive),
                           ),
                         ),
                       ),
@@ -1243,8 +1243,15 @@ class _CommitPageState extends State<_CommitPage> with TickerProviderStateMixin 
     return AnimatedBuilder(
       animation: _fill,
       builder: (_, __) {
-        final t = Curves.easeInOut.transform(_fill.value.clamp(0.0, 1.0).toDouble());
-        final textT = ((_fill.value - 0.45) / 0.55).clamp(0.0, 1.0).toDouble();
+        final v = _fill.value;
+        final t = Curves.easeInOut.transform(v.clamp(0.0, 1.0).toDouble());
+
+        // Tiga tahap muncul bergantian: logo -> judul -> kalimat pendukung
+        double stage(double a, double b) => Curves.easeOutCubic
+            .transform(((v - a) / (b - a)).clamp(0.0, 1.0).toDouble());
+        final logoT = stage(0.35, 0.7);
+        final titleT = stage(0.5, 0.85);
+        final subT = stage(0.65, 1.0);
 
         return Stack(
           children: [
@@ -1257,30 +1264,66 @@ class _CommitPageState extends State<_CommitPage> with TickerProviderStateMixin 
                 ),
               ),
             ),
-            Opacity(
-              opacity: textT,
+            SafeArea(
               child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Welcome to Lunary!',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -0.5,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Opacity(
+                        opacity: logoT,
+                        child: Transform.scale(
+                          scale: 0.7 + 0.3 * logoT,
+                          child: Container(
+                            width: 120,
+                            height: 120,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 30,
+                                  offset: const Offset(0, 10),
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: SizedBox(
+                                width: 56,
+                                height: 56,
+                                child: CustomPaint(
+                                  painter: LunaryCrescentPainter(
+                                    baseColor: AppColors.navActive,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 30),
-                    SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: CustomPaint(
-                        painter: LunaryCrescentPainter(baseColor: Colors.white),
+                      const SizedBox(height: 32),
+                      Opacity(
+                        opacity: titleT,
+                        child: Transform.translate(
+                          offset: Offset(0, 16 * (1 - titleT)),
+                          child: Text(
+                            context.tr('ob_commit_welcome'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              letterSpacing: -0.5,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/providers/cycle_provider.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/painters/cycle_phase_ring_painter.dart';
 import '../../../core/painters/mini_line_chart_painter.dart';
+
 
 class CycleDetailScreen extends StatelessWidget {
   const CycleDetailScreen({Key? key}) : super(key: key);
@@ -29,15 +31,15 @@ class CycleDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildPhaseSummaryCard(cycle),
+                      _buildPhaseSummaryCard(context, cycle),
                       const SizedBox(height: 20),
-                      _buildSymptomPredictionCard(),
+                      _buildSymptomPredictionCard(context),
                       const SizedBox(height: 20),
-                      _buildFertilityCard(cycle),
+                      _buildFertilityCard(context, cycle),
                       const SizedBox(height: 20),
-                      _buildHormonalCard(),
+                      _buildHormonalCard(context),
                       const SizedBox(height: 20),
-                      _buildLifestyleCard(cycle),
+                      _buildLifestyleCard(context, cycle),
                       const SizedBox(height: 16),
                     ],
                   ),
@@ -65,11 +67,11 @@ class CycleDetailScreen extends StatelessWidget {
             },
             icon: const Icon(Icons.arrow_back_rounded, color: AppColors.darkText),
           ),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Cycle Insights',
+              context.tr('cycle_insights'),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: AppColors.darkText,
@@ -82,7 +84,10 @@ class CycleDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPhaseSummaryCard(CycleProvider cycle) {
+  Widget _buildPhaseSummaryCard(BuildContext context, CycleProvider cycle) {
+    final dayText = context.tr('day_n', {'n': '${cycle.currentCycleDay}'});
+    final phaseText = context.phaseLabel(cycle.currentPhase);
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -101,7 +106,7 @@ class CycleDetailScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Day ${cycle.currentCycleDay} - ${cycle.currentPhaseLabel}',
+            '$dayText - $phaseText',
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -111,8 +116,8 @@ class CycleDetailScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             cycle.daysUntilNextPeriod != null
-                ? 'There are ${cycle.daysUntilNextPeriod} days before your next period starts.'
-                : 'Log your first period so Lunary can start predicting your cycle.',
+                ? context.tr('days_before_next_period', {'n': '${cycle.daysUntilNextPeriod}'})
+                : context.tr('log_first_period'),
             style: const TextStyle(
               fontSize: 13,
               color: AppColors.darkerSubText,
@@ -142,7 +147,7 @@ class CycleDetailScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Day ${cycle.currentCycleDay}',
+                        dayText,
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -151,7 +156,7 @@ class CycleDetailScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        cycle.currentPhaseLabel,
+                        phaseText,
                         style: const TextStyle(
                           fontSize: 13,
                           color: AppColors.darkerSubText,
@@ -169,10 +174,10 @@ class CycleDetailScreen extends StatelessWidget {
             spacing: 14,
             runSpacing: 8,
             children: [
-              _RingLegendDot(color: AppColors.period, label: 'Period'),
-              _RingLegendDot(color: AppColors.primaryPurple, label: 'Follicular'),
-              _RingLegendDot(color: AppColors.ringFertile, label: 'Fertile window'),
-              _RingLegendDot(color: AppColors.ringLuteal, label: 'Luteal'),
+              _RingLegendDot(color: AppColors.period, label: context.tr('legend_period')),
+              _RingLegendDot(color: AppColors.primaryPurple, label: context.tr('ring_follicular')),
+              _RingLegendDot(color: AppColors.ringFertile, label: context.tr('ring_fertile_window')),
+              _RingLegendDot(color: AppColors.ringLuteal, label: context.tr('ring_luteal')),
             ],
           ),
         ],
@@ -180,7 +185,7 @@ class CycleDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSymptomPredictionCard() {
+  Widget _buildSymptomPredictionCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -202,9 +207,9 @@ class CycleDetailScreen extends StatelessWidget {
             children: [
               Icon(Icons.circle, size: 8, color: AppColors.primaryPink),
               const SizedBox(width: 8),
-              const Text(
-                'Symptom prediction',
-                style: TextStyle(
+              Text(
+                context.tr('symptom_prediction'),
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: AppColors.darkText,
@@ -213,18 +218,18 @@ class CycleDetailScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Feeling a bit low-energy today is normal, your hormones are still finding their rhythm.',
-            style: TextStyle(
+          Text(
+            context.tr('symptom_prediction_body'),
+            style: const TextStyle(
               fontSize: 13,
               color: AppColors.darkerSubText,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 16),
-          _buildSymptomRow(Icons.spa_outlined, 'Dry hair'),
+          _buildSymptomRow(Icons.spa_outlined, context.tr('symptom_dry_hair')),
           const SizedBox(height: 12),
-          _buildSymptomRow(Icons.battery_2_bar_rounded, 'Tired'),
+          _buildSymptomRow(Icons.battery_2_bar_rounded, context.tr('symptom_tired')),
         ],
       ),
     );
@@ -255,7 +260,7 @@ class CycleDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFertilityCard(CycleProvider cycle) {
+  Widget _buildFertilityCard(BuildContext context, CycleProvider cycle) {
     final values = List.generate(20, (i) {
       const ov = 10.0;
       final distance = (i - ov).abs();
@@ -283,9 +288,9 @@ class CycleDetailScreen extends StatelessWidget {
             children: [
               Icon(Icons.circle, size: 8, color: AppColors.primaryPurple),
               const SizedBox(width: 8),
-              const Text(
-                'Fertility level',
-                style: TextStyle(
+              Text(
+                context.tr('fertility_level'),
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: AppColors.darkText,
@@ -296,8 +301,8 @@ class CycleDetailScreen extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             cycle.daysUntilOvulation != null
-                ? 'Estimated ovulation in ${cycle.daysUntilOvulation} days.'
-                : 'Not enough data yet to predict ovulation.',
+                ? context.tr('ovulation_in_days', {'n': '${cycle.daysUntilOvulation}'})
+                : context.tr('ovulation_no_data'),
             style: const TextStyle(fontSize: 12, color: AppColors.darkerSubText),
           ),
           const SizedBox(height: 16),
@@ -310,7 +315,7 @@ class CycleDetailScreen extends StatelessWidget {
                   ChartSeries(
                     values: values,
                     color: AppColors.primaryPurple,
-                    label: 'Fertility',
+                    label: context.tr('fertility'),
                   )
                 ],
                 maxY: 70,
@@ -322,7 +327,7 @@ class CycleDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHormonalCard() {
+  Widget _buildHormonalCard(BuildContext context) {
     final estrogen = List.generate(20, (i) {
       const peak = 10.0;
       final distance = (i - peak).abs();
@@ -334,72 +339,9 @@ class CycleDetailScreen extends StatelessWidget {
       return (70 - distance * distance * 0.6).clamp(5, 75).toDouble();
     });
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(AppColors.cardRadius),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.cardShadow,
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Hormonal changes',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppColors.darkText,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Estrogen and progesterone levels gradually increase.',
-            style: TextStyle(fontSize: 12, color: AppColors.darkerSubText),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 120,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: MiniLineChartPainter(
-                series: [
-                  ChartSeries(
-                    values: estrogen,
-                    color: const Color(0xFF3AB795),
-                    label: 'Estrogen',
-                  ),
-                  ChartSeries(
-                    values: progesterone,
-                    color: const Color(0xFFF0A868),
-                    label: 'Progesterone',
-                  ),
-                ],
-                maxY: 90,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: const [
-              _RingLegendDot(color: Color(0xFF3AB795), label: 'Estrogen'),
-              SizedBox(width: 16),
-              _RingLegendDot(color: Color(0xFFF0A868), label: 'Progesterone'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+    final estrogenLabel = context.tr('estrogen');
+    final progesteroneLabel = context.tr('progesterone');
 
-  Widget _buildLifestyleCard(CycleProvider cycle) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -418,7 +360,73 @@ class CycleDetailScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Lifestyle guide - ${cycle.currentPhaseLabel}',
+            context.tr('hormonal_changes'),
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: AppColors.darkText,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.tr('hormonal_body'),
+            style: const TextStyle(fontSize: 12, color: AppColors.darkerSubText),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 120,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: MiniLineChartPainter(
+                series: [
+                  ChartSeries(
+                    values: estrogen,
+                    color: const Color(0xFF3AB795),
+                    label: estrogenLabel,
+                  ),
+                  ChartSeries(
+                    values: progesterone,
+                    color: const Color(0xFFF0A868),
+                    label: progesteroneLabel,
+                  ),
+                ],
+                maxY: 90,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _RingLegendDot(color: const Color(0xFF3AB795), label: estrogenLabel),
+              const SizedBox(width: 16),
+              _RingLegendDot(color: const Color(0xFFF0A868), label: progesteroneLabel),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLifestyleCard(BuildContext context, CycleProvider cycle) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(AppColors.cardRadius),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.cardShadow,
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('lifestyle_guide', {'phase': context.phaseLabel(cycle.currentPhase)}),
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,
@@ -427,18 +435,18 @@ class CycleDetailScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _buildTipSection(
-            'Sex tips',
-            'Use water-based lubricants if you feel dry - they are safer for condoms than oil-based ones.',
+            context.tr('sex_tips'),
+            context.tr('sex_tips_body'),
           ),
           const SizedBox(height: 14),
           _buildTipSection(
-            'Diet tips',
-            'Reduce saturated fat intake to help maintain a healthy weight and hormonal balance.',
+            context.tr('diet_tips'),
+            context.tr('diet_tips_body'),
           ),
           const SizedBox(height: 14),
           _buildTipSection(
-            'Exercise tips',
-            'Gentle walking, light cardio, or yoga suits this phase well to keep your energy balanced.',
+            context.tr('exercise_tips'),
+            context.tr('exercise_tips_body'),
           ),
         ],
       ),

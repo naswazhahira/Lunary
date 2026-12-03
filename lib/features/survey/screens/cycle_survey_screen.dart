@@ -4,35 +4,26 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/cycle_provider.dart';
 import '../../../core/services/cycle_settings.dart';
+import '../../../core/localization/app_strings.dart';
 
-const List<String> _monthLong = [
-  'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
-  'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER',
-];
-
-const List<String> _monthShort = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-String _fullDate(DateTime d) => '${d.day} ${_monthShort[d.month - 1]} ${d.year}';
-
-// -----------------------------------------------------------------------------
-// Data pertanyaan angka (lama haid & panjang siklus)
-// -----------------------------------------------------------------------------
+String _fullDate(BuildContext context, DateTime d) =>
+    '${d.day} ${context.tr('mshort_${d.month}')} ${d.year}';
 
 class _Category {
-  final String label;
-  final String rangeText;
+  final String labelKey;
   final int min;
   final int max;
   final int representative; // nilai yang dipilih saat kartu diketuk
 
+  /// true = ditampilkan sebagai "{min}+ days"
+  final bool openEnded;
+
   const _Category({
-    required this.label,
-    required this.rangeText,
+    required this.labelKey,
     required this.min,
     required this.max,
     required this.representative,
+    this.openEnded = false,
   });
 
   bool contains(int v) => v >= min && v <= max;
@@ -40,9 +31,9 @@ class _Category {
 
 class _NumberQuestion {
   final IconData icon;
-  final String title;
-  final String subtitle;
-  final String tip;
+  final String titleKey;
+  final String subtitleKey;
+  final String tipKey;
   final int min;
   final int max;
   final int defaultValue;
@@ -51,20 +42,20 @@ class _NumberQuestion {
   /// Peringatan lembut kalau nilai di luar rentang umum (null = tidak dipakai).
   final int? warnBelow; // nilai < warnBelow
   final int? warnAbove; // nilai > warnAbove
-  final String warnText;
+  final String warnKey;
 
   const _NumberQuestion({
     required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.tip,
+    required this.titleKey,
+    required this.subtitleKey,
+    required this.tipKey,
     required this.min,
     required this.max,
     required this.defaultValue,
     required this.categories,
     this.warnBelow,
     this.warnAbove,
-    this.warnText = '',
+    this.warnKey = '',
   });
 
   bool needsWarning(int v) {
@@ -76,38 +67,37 @@ class _NumberQuestion {
 
 const _NumberQuestion _periodQuestion = _NumberQuestion(
   icon: Icons.water_drop_outlined,
-  title: 'How long does your period usually last?',
-  subtitle: 'Pick the option closest to you, then fine-tune the number below.',
-  tip: 'Most periods last between 3 and 7 days. A bit shorter or longer is okay too.',
+  titleKey: 'sv_p_title',
+  subtitleKey: 'sv_p_sub',
+  tipKey: 'sv_p_tip',
   min: 1,
   max: 12,
   defaultValue: 5,
   categories: [
-    _Category(label: 'Shorter', rangeText: '1–3 days', min: 1, max: 3, representative: 3),
-    _Category(label: 'Typical', rangeText: '4–7 days', min: 4, max: 7, representative: 5),
-    _Category(label: 'Longer', rangeText: '8+ days', min: 8, max: 12, representative: 9),
+    _Category(labelKey: 'sv_cat_shorter', min: 1, max: 3, representative: 3),
+    _Category(labelKey: 'sv_cat_typical', min: 4, max: 7, representative: 5),
+    _Category(labelKey: 'sv_cat_longer', min: 8, max: 12, representative: 9, openEnded: true),
   ],
   warnAbove: 8,
-  warnText: 'Bleeding for more than 8 days is worth mentioning to a doctor.',
+  warnKey: 'sv_p_warn',
 );
 
 const _NumberQuestion _cycleQuestion = _NumberQuestion(
   icon: Icons.autorenew_rounded,
-  title: 'How long is your menstrual cycle?',
-  subtitle: 'Count from the first day of one period to the first day of the next.',
-  tip: 'A typical cycle is 25 to 35 days. Not sure? Tap "I\'m not sure" and Lunary will learn from your logs.',
+  titleKey: 'sv_c_title',
+  subtitleKey: 'sv_c_sub',
+  tipKey: 'sv_c_tip',
   min: 20,
   max: 60,
   defaultValue: 28,
   categories: [
-    _Category(label: 'Shorter', rangeText: '20–24 days', min: 20, max: 24, representative: 23),
-    _Category(label: 'Typical', rangeText: '25–35 days', min: 25, max: 35, representative: 28),
-    _Category(label: 'Longer', rangeText: '36+ days', min: 36, max: 60, representative: 38),
+    _Category(labelKey: 'sv_cat_shorter', min: 20, max: 24, representative: 23),
+    _Category(labelKey: 'sv_cat_typical', min: 25, max: 35, representative: 28),
+    _Category(labelKey: 'sv_cat_longer', min: 36, max: 60, representative: 38, openEnded: true),
   ],
   warnBelow: 21,
   warnAbove: 35,
-  warnText:
-  'Cycles shorter than 21 or longer than 35 days can still be normal for you, but mention it to a doctor if it keeps happening.',
+  warnKey: 'sv_c_warn',
 );
 
 // -----------------------------------------------------------------------------
@@ -324,7 +314,7 @@ class _CycleSurveyScreenState extends State<CycleSurveyScreen> {
           TextButton(
             onPressed: () => _finish(saveAnswers: false),
             child: Text(
-              'Skip',
+              context.tr('ob_skip'),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -340,13 +330,13 @@ class _CycleSurveyScreenState extends State<CycleSurveyScreen> {
   Widget _buildBottomBar() {
     final List<Widget> secondary;
     if (_step == 0) {
-      secondary = [_secondaryButton("I don't remember", _skipQuestion)];
+      secondary = [_secondaryButton(context.tr('sv_dont_remember'), _skipQuestion)];
     } else if (_step == 1) {
-      secondary = [_secondaryButton("I'm not sure", _skipQuestion)];
+      secondary = [_secondaryButton(context.tr('sv_not_sure'), _skipQuestion)];
     } else {
       secondary = [
-        _secondaryButton('My cycle is irregular', _markIrregular),
-        _secondaryButton("I'm not sure", _skipQuestion),
+        _secondaryButton(context.tr('sv_irregular'), _markIrregular),
+        _secondaryButton(context.tr('sv_not_sure'), _skipQuestion),
       ];
     }
 
@@ -367,7 +357,7 @@ class _CycleSurveyScreenState extends State<CycleSurveyScreen> {
               ),
               onPressed: _canContinue ? _next : null,
               child: Text(
-                _isLast ? 'Finish' : 'Continue',
+                _isLast ? context.tr('sv_finish') : context.tr('ob_continue'),
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -416,22 +406,22 @@ class _DatePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.primaryPurple.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.event_rounded, color: AppColors.primaryPurple, size: 32),
+            child: Icon(Icons.event_rounded, color: AppColors.primaryPurple, size: 28),
           ),
-          const SizedBox(height: 18),
-          const Text(
-            'When did your last period start?',
+          const SizedBox(height: 14),
+          Text(
+            context.tr('sv_date_title'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
               color: AppColors.darkText,
@@ -440,23 +430,25 @@ class _DatePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Select the first day of your most recent period.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.5),
-          ),
-          const SizedBox(height: 20),
-          _PeriodDatePicker(selected: selected, onSelected: onSelected),
-          const SizedBox(height: 14),
           Text(
-            selected == null ? 'No date selected yet' : 'Selected: ${_fullDate(selected!)}',
+            context.tr('sv_date_sub'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.5),
+          ),
+          const SizedBox(height: 16),
+          _PeriodDatePicker(selected: selected, onSelected: onSelected),
+          const SizedBox(height: 12),
+          Text(
+            selected == null
+                ? context.tr('sv_no_date')
+                : context.tr('sv_selected', {'date': _fullDate(context, selected!)}),
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
               color: selected == null ? AppColors.subText : AppColors.primaryPink,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -468,10 +460,10 @@ class _DatePage extends StatelessWidget {
               children: [
                 Icon(Icons.info_outline_rounded, size: 18, color: AppColors.primaryPurple),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'A rough date is fine. You can correct it anytime in the Calendar tab.',
-                    style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.darkerSubText),
+                    context.tr('sv_date_hint'),
+                    style: const TextStyle(fontSize: 12, height: 1.5, color: AppColors.darkerSubText),
                   ),
                 ),
               ],
@@ -494,8 +486,6 @@ class _PeriodDatePicker extends StatefulWidget {
 }
 
 class _PeriodDatePickerState extends State<_PeriodDatePicker> {
-  static const _weekdayLabels = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-
   late final DateTime _today;
   late final DateTime _earliest;
   late DateTime _month;
@@ -563,7 +553,7 @@ class _PeriodDatePickerState extends State<_PeriodDatePicker> {
                 color: AppColors.primaryPurple,
               ),
               Text(
-                '${_monthLong[_month.month - 1]} ${_month.year}',
+                '${context.monthName(_month.month).toUpperCase()} ${_month.year}',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -580,20 +570,20 @@ class _PeriodDatePickerState extends State<_PeriodDatePicker> {
           ),
           const SizedBox(height: 6),
           Row(
-            children: _weekdayLabels
-                .map((l) => Expanded(
-              child: Center(
-                child: Text(
-                  l,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.darkText,
+            children: List.generate(7, (i) {
+              return Expanded(
+                child: Center(
+                  child: Text(
+                    context.tr('wd_$i'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkText,
+                    ),
                   ),
                 ),
-              ),
-            ))
-                .toList(),
+              );
+            }),
           ),
           const SizedBox(height: 6),
           ...rows,
@@ -605,7 +595,7 @@ class _PeriodDatePickerState extends State<_PeriodDatePicker> {
   Widget _buildCell(int? day) {
     return Expanded(
       child: SizedBox(
-        height: 42,
+        height: 38,
         child: day == null ? null : Center(child: _buildDay(day)),
       ),
     );
@@ -635,8 +625,8 @@ class _PeriodDatePickerState extends State<_PeriodDatePicker> {
       }
           : null,
       child: Container(
-        width: 36,
-        height: 36,
+        width: 34,
+        height: 34,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -743,7 +733,7 @@ class _NumberPageState extends State<_NumberPage> {
           ),
           const SizedBox(height: 18),
           Text(
-            _q.title,
+            context.tr(_q.titleKey),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 22,
@@ -755,7 +745,7 @@ class _NumberPageState extends State<_NumberPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            _q.subtitle,
+            context.tr(_q.subtitleKey),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 13,
@@ -787,6 +777,9 @@ class _NumberPageState extends State<_NumberPage> {
 
   Widget _buildCategoryCard(_Category c) {
     final selected = _touched && c.contains(_value);
+    final rangeText = c.openEnded
+        ? context.tr('sv_range_plus', {'a': '${c.min}'})
+        : context.tr('sv_range', {'a': '${c.min}', 'b': '${c.max}'});
 
     return GestureDetector(
       onTap: () => _pickCategory(c),
@@ -812,7 +805,8 @@ class _NumberPageState extends State<_NumberPage> {
         child: Column(
           children: [
             Text(
-              c.label,
+              context.tr(c.labelKey),
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
@@ -821,7 +815,7 @@ class _NumberPageState extends State<_NumberPage> {
             ),
             const SizedBox(height: 4),
             Text(
-              c.rangeText,
+              rangeText,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 11.5, color: AppColors.darkerSubText),
             ),
@@ -832,6 +826,9 @@ class _NumberPageState extends State<_NumberPage> {
   }
 
   Widget _buildWheel() {
+    // Teks dihitung di sini (di dalam build) supaya ikut berganti saat bahasa diubah
+    final oneDay = context.tr('sv_n_day', {'n': '1'});
+
     return SizedBox(
       height: 210,
       child: Stack(
@@ -860,12 +857,15 @@ class _NumberPageState extends State<_NumberPage> {
             onSelectedItemChanged: _onWheelChanged,
             childDelegate: ListWheelChildBuilderDelegate(
               childCount: _q.max - _q.min + 1,
-              builder: (context, index) {
+              builder: (_, index) {
                 final n = _q.min + index;
                 final selected = n == _value;
+                final label = n == 1
+                    ? oneDay
+                    : context.trRead('rep_n_days', {'n': '$n'});
                 return Center(
                   child: Text(
-                    '$n ${n == 1 ? 'day' : 'days'}',
+                    label,
                     style: TextStyle(
                       fontSize: selected ? 24 : 20,
                       fontWeight: selected ? FontWeight.bold : FontWeight.w500,
@@ -895,7 +895,7 @@ class _NumberPageState extends State<_NumberPage> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              _q.warnText,
+              context.tr(_q.warnKey),
               style: const TextStyle(
                 fontSize: 12,
                 height: 1.5,
@@ -922,7 +922,7 @@ class _NumberPageState extends State<_NumberPage> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              _q.tip,
+              context.tr(_q.tipKey),
               style: const TextStyle(
                 fontSize: 12,
                 height: 1.5,

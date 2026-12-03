@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/painters/dashed_circle_painter.dart';
+import '../../../core/localization/app_strings.dart';
 
 class CalendarLegend extends StatelessWidget {
   const CalendarLegend({Key? key}) : super(key: key);
@@ -13,16 +14,16 @@ class CalendarLegend extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _item(_dot(AppColors.period), 'Period'),
-        _item(_dot(AppColors.predictPeriod), 'Predict Period'),
+        _item(_dot(AppColors.period), context.tr('legend_period')),
+        _item(_dot(AppColors.predictPeriod), context.tr('legend_predict_period')),
         _item(
           CustomPaint(
             size: const Size(10, 10),
             painter: DashedCirclePainter(color: AppColors.fertile),
           ),
-          'Fertile',
+          context.tr('legend_fertile'),
         ),
-        _item(_dot(AppColors.ovulation), 'Ovulation'),
+        _item(_dot(AppColors.ovulation), context.tr('legend_ovulation')),
       ],
     );
   }

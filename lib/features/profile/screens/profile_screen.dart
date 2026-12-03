@@ -2,8 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../../../core/providers/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/cycle_provider.dart';
+import '../../../core/localization/app_strings.dart';
 import 'login_screen.dart';
 import 'cycle_type_screen.dart';
 import '../../app_settings_screen.dart';
@@ -18,21 +20,28 @@ import '../../../core/services/cloud_sync.dart';
 
 enum ProfileSubPage { main, editProfile, cycleSettings, reminders, privacySettings, help }
 
+const Map<String, String> _genderKeys = {
+  'Female': 'gender_female',
+  'Male': 'gender_male',
+  'Other': 'gender_other',
+  'Prefer not to say': 'gender_na',
+};
+
 class _ReminderDef {
   final String key;
   final int id;
-  final String section;
-  final String title;
-  final String body;
+  final String sectionKey;
+  final String titleKey;
+  final String bodyKey;
   final IconData icon;
   final TimeOfDay defaultTime;
 
   const _ReminderDef({
     required this.key,
     required this.id,
-    required this.section,
-    required this.title,
-    required this.body,
+    required this.sectionKey,
+    required this.titleKey,
+    required this.bodyKey,
     required this.icon,
     required this.defaultTime,
   });
@@ -42,45 +51,45 @@ const List<_ReminderDef> _reminderDefs = [
   _ReminderDef(
     key: 'pill',
     id: 101,
-    section: 'Medication & contraception',
-    title: 'Contraception pill',
-    body: 'Time to take your pill.',
+    sectionKey: 'rem_sec_med',
+    titleKey: 'rem_pill_title',
+    bodyKey: 'rem_pill_body',
     icon: Icons.medication_outlined,
     defaultTime: TimeOfDay(hour: 20, minute: 0),
   ),
   _ReminderDef(
     key: 'weight',
     id: 201,
-    section: 'Lifestyle',
-    title: 'Log weight',
-    body: 'Time to log your weight.',
+    sectionKey: 'rem_sec_life',
+    titleKey: 'rem_weight_title',
+    bodyKey: 'rem_weight_body',
     icon: Icons.monitor_weight_outlined,
     defaultTime: TimeOfDay(hour: 7, minute: 0),
   ),
   _ReminderDef(
     key: 'sleep',
     id: 202,
-    section: 'Lifestyle',
-    title: 'Log bedtime',
-    body: "Don't forget to log your bedtime.",
+    sectionKey: 'rem_sec_life',
+    titleKey: 'rem_sleep_title',
+    bodyKey: 'rem_sleep_body',
     icon: Icons.bedtime_outlined,
     defaultTime: TimeOfDay(hour: 22, minute: 0),
   ),
   _ReminderDef(
     key: 'water',
     id: 203,
-    section: 'Lifestyle',
-    title: 'Drink water',
-    body: 'Stay hydrated! Time for a glass of water.',
+    sectionKey: 'rem_sec_life',
+    titleKey: 'rem_water_title',
+    bodyKey: 'rem_water_body',
     icon: Icons.water_drop_outlined,
     defaultTime: TimeOfDay(hour: 10, minute: 0),
   ),
   _ReminderDef(
     key: 'temperature',
     id: 204,
-    section: 'Lifestyle',
-    title: 'Log temperature',
-    body: 'Take and log your basal body temperature.',
+    sectionKey: 'rem_sec_life',
+    titleKey: 'rem_temp_title',
+    bodyKey: 'rem_temp_body',
     icon: Icons.thermostat_outlined,
     defaultTime: TimeOfDay(hour: 7, minute: 30),
   ),
@@ -153,123 +162,58 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
 
   static final RegExp _emailRegex = RegExp(r'^[\w\-.]+@([\w\-]+\.)+[\w\-]{2,}$');
 
+  /// Semua nilai 'title', 'q', dan 'a' adalah KEY di app_strings.dart.
   final List<Map<String, dynamic>> _faqs = [
     {
-      'title': 'Getting Started',
+      'title': 'faq_cat_start',
       'icon': Icons.rocket_launch_outlined,
       'faqs': [
-        {
-          'q': 'How do I register an account?',
-          'a': 'Open the Profile tab, tap "Log in / Sign up", then choose Sign Up and fill in your name, email, and password.'
-        },
-        {
-          'q': 'Do I need an account to use Lunary?',
-          'a': 'You can explore the app without an account. Logging in lets you keep your profile and cycle data tied to your account.'
-        },
-        {
-          'q': 'How do I track my period cycle?',
-          'a': 'Go to the Calendar tab, select the date your period started, and tap "Log Period". Your cycle predictions will update automatically.'
-        },
-        {
-          'q': 'I logged the wrong date. How do I fix it?',
-          'a': 'Tap the first day of your logged period to remove it entirely, or tap the correct start date to replace it.'
-        },
+        {'q': 'faq_start_1_q', 'a': 'faq_start_1_a'},
+        {'q': 'faq_start_2_q', 'a': 'faq_start_2_a'},
+        {'q': 'faq_start_3_q', 'a': 'faq_start_3_a'},
+        {'q': 'faq_start_4_q', 'a': 'faq_start_4_a'},
       ]
     },
     {
-      'title': 'Cycle & Predictions',
+      'title': 'faq_cat_cycle',
       'icon': Icons.water_drop_outlined,
       'faqs': [
-        {
-          'q': 'How does Lunary predict my next period?',
-          'a': 'Lunary looks at the dates of your previously logged periods and calculates your average cycle length to estimate the next one.'
-        },
-        {
-          'q': 'Why is my prediction not accurate?',
-          'a': 'Predictions get better the more cycles you log. Stress, illness, travel, and hormonal changes can also shift your cycle.'
-        },
-        {
-          'q': 'What is the fertile window and ovulation day?',
-          'a': 'Ovulation usually happens around 12 to 16 days before your next period. The fertile window is the few days before and including ovulation.'
-        },
-        {
-          'q': 'My cycle is irregular. Can I still use Lunary?',
-          'a': 'Yes. Keep logging every period so the app can learn your pattern. For irregular cycles, treat predictions as estimates, not exact dates.'
-        },
-        {
-          'q': 'Can I use Lunary as birth control?',
-          'a': 'No. Lunary is a tracking tool and its predictions are estimates, so it should not be used as a contraceptive method.'
-        },
+        {'q': 'faq_cycle_1_q', 'a': 'faq_cycle_1_a'},
+        {'q': 'faq_cycle_2_q', 'a': 'faq_cycle_2_a'},
+        {'q': 'faq_cycle_3_q', 'a': 'faq_cycle_3_a'},
+        {'q': 'faq_cycle_4_q', 'a': 'faq_cycle_4_a'},
+        {'q': 'faq_cycle_5_q', 'a': 'faq_cycle_5_a'},
       ]
     },
     {
-      'title': 'Profile & Account',
+      'title': 'faq_cat_acct',
       'icon': Icons.badge_outlined,
       'faqs': [
-        {
-          'q': 'How do I change my name or email?',
-          'a': 'Go to Edit Profile, update your name or email, and tap Save Changes.'
-        },
-        {
-          'q': 'How do I add, change, or delete my profile photo?',
-          'a': 'Tap your profile picture. If you have no photo yet, choose Take photo or Choose from gallery. If you already have one, you can Edit, Change, or Delete it.'
-        },
-        {
-          'q': 'How do I switch between metric and imperial units?',
-          'a': 'Open Edit Profile and use the "Metric system" switch above the height and weight fields. Your existing values are converted automatically.'
-        },
-        {
-          'q': 'How do I log out?',
-          'a': 'Open the Profile tab and tap "Log out" below the settings list.'
-        },
-        {
-          'q': 'How do I delete my account?',
-          'a': 'Go to Privacy Settings > Delete my account. This also removes your logged cycle data.'
-        },
+        {'q': 'faq_acct_1_q', 'a': 'faq_acct_1_a'},
+        {'q': 'faq_acct_2_q', 'a': 'faq_acct_2_a'},
+        {'q': 'faq_acct_3_q', 'a': 'faq_acct_3_a'},
+        {'q': 'faq_acct_4_q', 'a': 'faq_acct_4_a'},
+        {'q': 'faq_acct_5_q', 'a': 'faq_acct_5_a'},
       ]
     },
     {
-      'title': 'Privacy & Security',
+      'title': 'faq_cat_priv',
       'icon': Icons.lock_outline,
       'faqs': [
-        {
-          'q': 'Is my data shared or sold?',
-          'a': 'No. Your data is never sold. You can read more under Privacy Settings > About Lunary privacy.'
-        },
-        {
-          'q': 'How do I change what data I consent to?',
-          'a': 'Go to Privacy Settings > Manage your consent, then turn the optional permissions on or off at any time.'
-        },
-        {
-          'q': 'What are security notifications?',
-          'a': 'They are alerts about potentially suspicious activity on your account. They are always active and are sent to the email linked to your Lunary account.'
-        },
-        {
-          'q': 'Can I delete all my data?',
-          'a': 'Yes. Deleting your account permanently removes your profile and all logged cycle and health data.'
-        },
+        {'q': 'faq_priv_1_q', 'a': 'faq_priv_1_a'},
+        {'q': 'faq_priv_2_q', 'a': 'faq_priv_2_a'},
+        {'q': 'faq_priv_3_q', 'a': 'faq_priv_3_a'},
+        {'q': 'faq_priv_4_q', 'a': 'faq_priv_4_a'},
       ]
     },
     {
-      'title': 'Troubleshooting',
+      'title': 'faq_cat_fix',
       'icon': Icons.build_outlined,
       'faqs': [
-        {
-          'q': 'My profile photo does not change.',
-          'a': 'Make sure Lunary is allowed to access your photos or camera in your phone settings, then try again.'
-        },
-        {
-          'q': 'My changes were not saved.',
-          'a': 'After editing your profile, always tap "Save Changes" at the bottom of the Edit Profile page.'
-        },
-        {
-          'q': 'I cannot log in.',
-          'a': 'Check that your email and password are correct. If the problem continues, try signing up again with the same email you used before.'
-        },
-        {
-          'q': 'The app is slow or acting strange.',
-          'a': 'Close and reopen the app. If the issue stays, update Lunary to the latest version.'
-        },
+        {'q': 'faq_fix_1_q', 'a': 'faq_fix_1_a'},
+        {'q': 'faq_fix_2_q', 'a': 'faq_fix_2_a'},
+        {'q': 'faq_fix_3_q', 'a': 'faq_fix_3_a'},
+        {'q': 'faq_fix_4_q', 'a': 'faq_fix_4_a'},
       ]
     },
   ];
@@ -329,10 +273,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           _profileImage = File(pickedFile.path);
         });
         _ProfileDraft.imagePath = pickedFile.path;
-        _showSnackBar('Profile picture updated successfully!');
+        if (!mounted) return;
+        _showSnackBar(context.trRead('pf_photo_updated'));
       }
     } catch (e) {
-      _showSnackBar('Failed to pick image: $e');
+      if (!mounted) return;
+      _showSnackBar(context.trRead('pf_photo_failed', {'error': '$e'}));
     }
   }
 
@@ -340,19 +286,22 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete profile photo'),
-        content: const Text('Are you sure you want to remove your profile photo?'),
+        title: Text(context.trRead('pf_delete_photo_title')),
+        content: Text(context.trRead('pf_delete_photo_body')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(context.trRead('cancel')),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
             onPressed: () {
               Navigator.pop(dialogContext);
               setState(() => _profileImage = null);
               _ProfileDraft.imagePath = null;
-              _showSnackBar('Profile photo removed.');
+              _showSnackBar(context.trRead('pf_photo_removed'));
             },
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+            child: Text(context.trRead('delete'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -365,16 +314,16 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
   void _showProfilePhotoOptions({bool fromEditPage = false}) {
     if (_profileImage == null) {
       _showOptionsSheet(
-        title: 'Add profile photo',
+        title: context.trRead('pf_add_photo'),
         options: [
           _buildSheetOption(
             icon: Icons.photo_camera_outlined,
-            label: 'Take photo',
+            label: context.trRead('pf_take_photo'),
             onTap: () => _pickImage(ImageSource.camera),
           ),
           _buildSheetOption(
             icon: Icons.photo_library_outlined,
-            label: 'Choose from gallery',
+            label: context.trRead('pf_choose_gallery'),
             onTap: () => _pickImage(ImageSource.gallery),
           ),
         ],
@@ -383,22 +332,22 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     }
 
     _showOptionsSheet(
-      title: 'Profile photo',
+      title: context.trRead('pf_photo'),
       options: [
         if (!fromEditPage)
           _buildSheetOption(
             icon: Icons.edit_outlined,
-            label: 'Edit',
+            label: context.trRead('edit'),
             onTap: () => setState(() => _currentPage = ProfileSubPage.editProfile),
           ),
         _buildSheetOption(
           icon: Icons.photo_library_outlined,
-          label: 'Change',
+          label: context.trRead('change'),
           onTap: _showChangePhotoSourceSheet,
         ),
         _buildSheetOption(
           icon: Icons.delete_outline,
-          label: 'Delete',
+          label: context.trRead('delete'),
           iconColor: Colors.redAccent,
           textColor: Colors.redAccent,
           onTap: _deleteProfilePhoto,
@@ -412,16 +361,16 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _showOptionsSheet(
-        title: 'Change profile photo',
+        title: context.trRead('pf_change_photo'),
         options: [
           _buildSheetOption(
             icon: Icons.photo_camera_outlined,
-            label: 'Take photo',
+            label: context.trRead('pf_take_photo'),
             onTap: () => _pickImage(ImageSource.camera),
           ),
           _buildSheetOption(
             icon: Icons.photo_library_outlined,
-            label: 'Choose from gallery',
+            label: context.trRead('pf_choose_gallery'),
             onTap: () => _pickImage(ImageSource.gallery),
           ),
         ],
@@ -555,19 +504,19 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     final weightText = _weightController.text.trim().replaceAll(',', '.');
 
     if (newName.isEmpty) {
-      _showSnackBar('Name cannot be empty');
+      _showSnackBar(context.trRead('pf_err_name'));
       return;
     }
     if (!newEmail.startsWith('+') && !_emailRegex.hasMatch(newEmail)) {
-      _showSnackBar('Please enter a valid email address');
+      _showSnackBar(context.trRead('pf_err_email'));
       return;
     }
     if (heightText.isNotEmpty && (double.tryParse(heightText) ?? 0) <= 0) {
-      _showSnackBar('Please enter a valid height');
+      _showSnackBar(context.trRead('pf_err_height'));
       return;
     }
     if (weightText.isNotEmpty && (double.tryParse(weightText) ?? 0) <= 0) {
-      _showSnackBar('Please enter a valid weight');
+      _showSnackBar(context.trRead('pf_err_weight'));
       return;
     }
 
@@ -601,17 +550,20 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       _weightController.text = weightText;
       _currentPage = ProfileSubPage.main;
     });
-    _showSnackBar('Profile updated successfully!');
+    _showSnackBar(context.trRead('pf_updated'));
   }
 
   void _showLogoutDialog() {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out'),
-        content: const Text('Are you sure you want to log out? Your data stays on this device.'),
+        title: Text(context.trRead('log_out')),
+        content: Text(context.trRead('pf_logout_body')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(context.trRead('cancel')),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryPurple),
             onPressed: () async {
@@ -635,7 +587,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     (route) => false,
               );
             },
-            child: const Text('Log out', style: TextStyle(color: Colors.white)),
+            child: Text(context.trRead('log_out'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -669,22 +621,22 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirm your password'),
+        title: Text(context.trRead('pf_confirm_pw')),
         content: TextField(
           controller: controller,
           obscureText: true,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Enter your password'),
+          decoration: InputDecoration(hintText: context.trRead('pf_enter_pw')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text(context.trRead('cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
             onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Confirm', style: TextStyle(color: Colors.white)),
+            child: Text(context.trRead('confirm'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -695,11 +647,14 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete My Account', style: TextStyle(color: Colors.redAccent)),
-        content: const Text(
-            'Are you sure? All of your period cycle data and health history will be permanently deleted.'),
+        title: Text(context.trRead('pf_delete_account_title'),
+            style: const TextStyle(color: Colors.redAccent)),
+        content: Text(context.trRead('pf_delete_account_body')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(context.trRead('cancel')),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
             onPressed: () async {
@@ -730,22 +685,25 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               provider.reloadFromSettings();
 
               if (!mounted) return;
-              setState(() {
-                _isLoggedIn = false;
-                _currentPage = ProfileSubPage.main;
-                _nameController.text = 'Lunary User';
-                _emailController.text = 'user@lunary.com';
-                _dobController.clear();
-                _heightController.clear();
-                _weightController.clear();
-                _selectedGender = null;
-                _profileImage = null;
-                _isMetricSystem = true;
-              });
 
-              _showSnackBar('Account deleted successfully.');
+              final messenger = ScaffoldMessenger.of(context);
+              final message = context.trRead('pf_account_deleted');
+
+              // Hapus semua halaman, lalu langsung ke Login (sama seperti logout)
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginGateScreen()),
+                    (route) => false,
+              );
+
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(message),
+                  duration: const Duration(seconds: 2),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
             },
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+            child: Text(context.trRead('delete'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -766,7 +724,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         minChildSize: 0.4,
         maxChildSize: 0.95,
         expand: false,
-        builder: (context, scrollController) => Container(
+        builder: (sheetContext, scrollController) => Container(
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -788,53 +746,48 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     child: Icon(Icons.shield_outlined, color: AppColors.primaryPurple, size: 24),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text('How Lunary protects your privacy',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+                  Expanded(
+                    child: Text(context.trRead('pf_privacy_sheet_title'),
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.darkText)),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Your cycle and health information is personal. Here is how we keep it safe and under your control.',
-                style: TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.5),
+              Text(
+                context.trRead('pf_privacy_sheet_intro'),
+                style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.5),
               ),
               const SizedBox(height: 20),
               _buildInfoPoint(
                 icon: Icons.money_off_csred_outlined,
-                title: 'We never sell your data',
-                description:
-                'Your personal and health information is never sold to advertisers or third parties.',
+                title: context.trRead('pf_pp1_t'),
+                description: context.trRead('pf_pp1_d'),
               ),
               _buildInfoPoint(
                 icon: Icons.phone_android_outlined,
-                title: 'Your data stays on your device',
-                description:
-                'Your logged cycle data is kept on this device, and logging out does not erase it.',
+                title: context.trRead('pf_pp2_t'),
+                description: context.trRead('pf_pp2_d'),
               ),
               _buildInfoPoint(
                 icon: Icons.tune_outlined,
-                title: 'You are in control',
-                description:
-                'Choose which optional permissions you give in Manage your consent, and change them anytime.',
+                title: context.trRead('pf_pp3_t'),
+                description: context.trRead('pf_pp3_d'),
               ),
               _buildInfoPoint(
                 icon: Icons.delete_sweep_outlined,
-                title: 'Delete anytime',
-                description:
-                'When you delete your account, your profile and all logged cycle and health data are permanently removed.',
+                title: context.trRead('pf_pp4_t'),
+                description: context.trRead('pf_pp4_d'),
               ),
               _buildInfoPoint(
                 icon: Icons.notifications_active_outlined,
-                title: 'Security notifications',
-                description:
-                'We notify you by email about potentially suspicious activity related to your account.',
+                title: context.trRead('pf_pp5_t'),
+                description: context.trRead('pf_pp5_d'),
               ),
               _buildInfoPoint(
                 icon: Icons.visibility_outlined,
-                title: 'Only what we need',
-                description:
-                'We only ask for the information needed to track your cycle and make your predictions useful.',
+                title: context.trRead('pf_pp6_t'),
+                description: context.trRead('pf_pp6_d'),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -845,9 +798,10 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     backgroundColor: AppColors.primaryPurple,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Got it',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: Text(context.trRead('got_it'),
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
             ],
@@ -896,8 +850,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         minChildSize: 0.4,
         maxChildSize: 0.95,
         expand: false,
-        builder: (context, scrollController) => StatefulBuilder(
-          builder: (context, setSheetState) => Container(
+        builder: (sheetContext, scrollController) => StatefulBuilder(
+          builder: (statefulContext, setSheetState) => Container(
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -908,42 +862,40 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               children: [
                 _buildSheetHandle(),
                 const SizedBox(height: 16),
-                const Text('Manage your consent',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+                Text(context.trRead('pf_consent_title'),
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.darkText)),
                 const SizedBox(height: 8),
-                const Text(
-                  'Choose how Lunary may use your information. You can change these choices at any time.',
-                  style: TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.5),
+                Text(
+                  context.trRead('pf_consent_intro'),
+                  style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.5),
                 ),
                 const SizedBox(height: 16),
                 _buildConsentTile(
-                  title: 'Cycle & health data',
-                  description:
-                  'Needed to log your periods and calculate predictions. Required to use Lunary.',
+                  title: context.trRead('pf_c1_t'),
+                  description: context.trRead('pf_c1_d'),
                   value: true,
                   onChanged: null,
                 ),
                 _buildConsentTile(
-                  title: 'Analytics & app improvement',
-                  description:
-                  'Share anonymous usage information to help us fix bugs and improve the app.',
+                  title: context.trRead('pf_c2_t'),
+                  description: context.trRead('pf_c2_d'),
                   value: _ProfileDraft.consentAnalytics,
                   onChanged: (v) {
                     setSheetState(() => _ProfileDraft.consentAnalytics = v);
                   },
                 ),
                 _buildConsentTile(
-                  title: 'Personalized insights',
-                  description:
-                  'Use your logged data to give you tips and insights that fit your cycle.',
+                  title: context.trRead('pf_c3_t'),
+                  description: context.trRead('pf_c3_d'),
                   value: _ProfileDraft.consentPersonalized,
                   onChanged: (v) {
                     setSheetState(() => _ProfileDraft.consentPersonalized = v);
                   },
                 ),
                 _buildConsentTile(
-                  title: 'Product updates & offers',
-                  description: 'Receive news about new features and updates from Lunary.',
+                  title: context.trRead('pf_c4_t'),
+                  description: context.trRead('pf_c4_d'),
                   value: _ProfileDraft.consentMarketing,
                   onChanged: (v) {
                     setSheetState(() => _ProfileDraft.consentMarketing = v);
@@ -964,9 +916,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                         _ProfileDraft.consentPersonalized = false;
                         _ProfileDraft.consentMarketing = false;
                       });
-                      _showSnackBar('Optional consent withdrawn.');
+                      _showSnackBar(context.trRead('pf_withdrawn'));
                     },
-                    child: Text('Withdraw all optional consent',
+                    child: Text(context.trRead('pf_withdraw_all'),
                         style: TextStyle(
                             fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primaryPurple)),
                   ),
@@ -981,11 +933,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: () {
-                      Navigator.pop(context);
-                      _showSnackBar('Consent preferences saved.');
+                      Navigator.pop(sheetContext);
+                      _showSnackBar(context.trRead('pf_consent_saved'));
                     },
-                    child: const Text('Done',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                    child: Text(context.trRead('done'),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                   ),
                 ),
               ],
@@ -1032,6 +985,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     // Supaya layar digambar ulang saat tema berganti
+    // (bahasa otomatis lewat context.tr yang memakai watch)
     context.watchTheme();
     return WillPopScope(
       onWillPop: _onWillPop,
@@ -1089,11 +1043,11 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
       children: [
         Row(
-          children: const [
-            SizedBox(width: 8),
+          children: [
+            const SizedBox(width: 8),
             Text(
-              'Profile',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.darkText),
+              context.tr('nav_profile'),
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.darkText),
             ),
           ],
         ),
@@ -1112,7 +1066,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             children: [
               _buildMenuItem(
                 icon: Icons.bar_chart_rounded,
-                title: 'Charts & reports',
+                title: context.tr('pf_charts_reports'),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -1125,12 +1079,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               ),
               _buildMenuItem(
                 icon: Icons.water_drop_outlined,
-                title: 'Cycle and ovulation',
+                title: context.tr('pf_cycle_ovulation'),
                 onTap: () => setState(() => _currentPage = ProfileSubPage.cycleSettings),
               ),
               _buildMenuItem(
                 icon: Icons.category_outlined,
-                title: 'Cycle type',
+                title: context.tr('pf_cycle_type'),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const CycleTypeScreen()),
@@ -1138,12 +1092,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               ),
               _buildMenuItem(
                 icon: Icons.notifications_outlined,
-                title: 'Reminders',
+                title: context.tr('pf_reminders'),
                 onTap: _openReminders,
               ),
               _buildMenuItem(
                 icon: Icons.settings_outlined,
-                title: 'App settings',
+                title: context.tr('settings_title'),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const AppSettingsScreen()),
@@ -1151,12 +1105,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               ),
               _buildMenuItem(
                 icon: Icons.lock_outline,
-                title: 'Privacy settings',
+                title: context.tr('pf_privacy_settings'),
                 onTap: () => setState(() => _currentPage = ProfileSubPage.privacySettings),
               ),
               _buildMenuItem(
                 icon: Icons.help_outline,
-                title: 'Help Center',
+                title: context.tr('pf_help_center'),
                 showDivider: false,
                 onTap: () => setState(() => _currentPage = ProfileSubPage.help),
               ),
@@ -1186,16 +1140,17 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     child: Icon(Icons.security_rounded, color: AppColors.primaryPurple, size: 24),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Your data is protected',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.darkText)),
-                        SizedBox(height: 4),
-                        Text(
-                            'Your privacy is our top priority. Your data will never be sold and can be deleted at any time.',
-                            style: TextStyle(fontSize: 12, color: AppColors.darkerSubText, height: 1.4)),
+                        Text(context.tr('pf_protected_title'),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.darkText)),
+                        const SizedBox(height: 4),
+                        Text(context.tr('pf_protected_body'),
+                            style: const TextStyle(
+                                fontSize: 12, color: AppColors.darkerSubText, height: 1.4)),
                       ],
                     ),
                   ),
@@ -1210,7 +1165,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: _showPrivacyInfoSheet,
-                  child: Text('Learn more',
+                  child: Text(context.tr('pf_learn_more'),
                       style: TextStyle(color: AppColors.primaryPurple, fontWeight: FontWeight.w600, fontSize: 13)),
                 ),
               ),
@@ -1228,8 +1183,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               onPressed: _showLogoutDialog,
-              child: const Text('Log out',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+              child: Text(context.tr('log_out'),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
             ),
           ),
         ],
@@ -1317,7 +1272,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   const SizedBox(height: 6),
                   GestureDetector(
                     onTap: () => setState(() => _currentPage = ProfileSubPage.editProfile),
-                    child: Text('Edit info',
+                    child: Text(context.tr('pf_edit_info'),
                         style: TextStyle(fontSize: 13, color: AppColors.primaryPink, fontWeight: FontWeight.bold)),
                   ),
                 ],
@@ -1347,10 +1302,10 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             ],
           ),
           const SizedBox(height: 6),
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
-            child: Text('Complete your profile to get more accurate insights.',
-                style: TextStyle(fontSize: 12, color: AppColors.darkerSubText)),
+            child: Text(context.tr('pf_complete_profile'),
+                style: const TextStyle(fontSize: 12, color: AppColors.darkerSubText)),
           ),
         ],
       ],
@@ -1375,10 +1330,10 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Text(
-                'Log in',
-                style: TextStyle(
+                context.tr('pf_login_title'),
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: AppColors.darkText,
@@ -1388,9 +1343,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Log in or create an account to back up your cycle data and enjoy all features.',
-          style: TextStyle(
+        Text(
+          context.tr('pf_login_body'),
+          style: const TextStyle(
             fontSize: 12,
             color: AppColors.darkerSubText,
             height: 1.4,
@@ -1437,9 +1392,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               ),
               elevation: 0,
             ),
-            child: const Text(
-              'Log in / Sign up',
-              style: TextStyle(
+            child: Text(
+              context.tr('pf_login_signup'),
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -1455,7 +1410,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     return Column(
       key: const ValueKey('EditProfilePage'),
       children: [
-        _buildSubPageHeader('Edit Profile'),
+        _buildSubPageHeader(context.tr('pf_edit_profile')),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20.0),
@@ -1496,36 +1451,45 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 const SizedBox(height: 8),
                 GestureDetector(
                   onTap: () => _showProfilePhotoOptions(fromEditPage: true),
-                  child: Text(_profileImage == null ? 'Add Profile Photo' : 'Change Profile Picture',
+                  child: Text(
+                      _profileImage == null
+                          ? context.tr('pf_add_photo_link')
+                          : context.tr('pf_change_picture'),
                       style: TextStyle(
                           color: AppColors.primaryPurple, fontWeight: FontWeight.bold, fontSize: 13)),
                 ),
                 const SizedBox(height: 20),
 
-                _buildInputField(label: 'Full Name', controller: _nameController, icon: Icons.person_outline),
+                _buildInputField(
+                    label: context.tr('pf_full_name'),
+                    controller: _nameController,
+                    icon: Icons.person_outline),
                 const SizedBox(height: 12),
                 _buildInputField(
-                    label: 'Email',
+                    label: context.tr('pf_email'),
                     controller: _emailController,
                     icon: Icons.email_outlined,
                     keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: 12),
                 _buildInputField(
-                  label: 'Date of Birth',
+                  label: context.tr('pf_dob'),
                   controller: _dobController,
                   icon: Icons.calendar_today_outlined,
-                  hintText: 'Select Date of Birth',
+                  hintText: context.tr('pf_dob_hint'),
                   readOnly: true,
                   onTap: () async {
+                    final lang = context.read<LocaleController>().code;
                     DateTime? picked = await showDatePicker(
                       context: context,
+                      locale: Locale(lang),
                       initialDate: DateTime(2000, 1, 1),
                       firstDate: DateTime(1940),
                       lastDate: DateTime.now(),
                     );
-                    if (picked != null) {
+                    if (picked != null && mounted) {
                       setState(() {
-                        _dobController.text = "${picked.day} ${_getMonthName(picked.month)} ${picked.year}";
+                        _dobController.text =
+                        "${picked.day} ${context.trRead('month_${picked.month}')} ${picked.year}";
                       });
                     }
                   },
@@ -1535,8 +1499,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Gender',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.darkText)),
+                    Text(context.tr('pf_gender'),
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.darkText)),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -1548,10 +1513,14 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _selectedGender,
-                          hint: Text('Select Gender', style: TextStyle(color: Colors.grey.shade400, fontSize: 14)),
+                          hint: Text(context.tr('pf_gender_hint'),
+                              style: TextStyle(color: Colors.grey.shade400, fontSize: 14)),
                           isExpanded: true,
-                          items: ['Female', 'Male', 'Other', 'Prefer not to say'].map((String value) {
-                            return DropdownMenuItem<String>(value: value, child: Text(value));
+                          items: _genderKeys.entries.map((e) {
+                            return DropdownMenuItem<String>(
+                              value: e.key,
+                              child: Text(context.tr(e.value)),
+                            );
                           }).toList(),
                           onChanged: (newValue) => setState(() => _selectedGender = newValue),
                         ),
@@ -1571,9 +1540,11 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   child: SwitchListTile(
                     activeColor: AppColors.primaryPurple,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                    title: const Text('Metric system (kg, cm)',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkText)),
-                    subtitle: Text(_isMetricSystem ? 'Using kg and cm' : 'Using lb and in',
+                    title: Text(context.tr('pf_metric'),
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkText)),
+                    subtitle: Text(
+                        context.tr(_isMetricSystem ? 'pf_using_metric' : 'pf_using_imperial'),
                         style: const TextStyle(fontSize: 12, color: Colors.grey)),
                     value: _isMetricSystem,
                     onChanged: _onMetricChanged,
@@ -1585,10 +1556,10 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   children: [
                     Expanded(
                       child: _buildInputField(
-                        label: 'Height',
+                        label: context.tr('pf_height'),
                         controller: _heightController,
                         icon: Icons.height,
-                        hintText: _isMetricSystem ? 'e.g. 160' : 'e.g. 63',
+                        hintText: context.tr('pf_eg', {'v': _isMetricSystem ? '160' : '63'}),
                         suffixText: _isMetricSystem ? 'cm' : 'in',
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       ),
@@ -1596,10 +1567,10 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     const SizedBox(width: 16),
                     Expanded(
                       child: _buildInputField(
-                        label: 'Weight',
+                        label: context.tr('pf_weight'),
                         controller: _weightController,
                         icon: Icons.monitor_weight_outlined,
-                        hintText: _isMetricSystem ? 'e.g. 52' : 'e.g. 115',
+                        hintText: context.tr('pf_eg', {'v': _isMetricSystem ? '52' : '115'}),
                         suffixText: _isMetricSystem ? 'kg' : 'lb',
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       ),
@@ -1617,8 +1588,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: _saveProfile,
-                    child: const Text('Save Changes',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                    child: Text(context.tr('pf_save_changes'),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                   ),
                 ),
               ],
@@ -1676,21 +1648,23 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     if (!mounted) return;
 
     if (result == ReminderPermissionResult.notificationsDenied) {
-      _showSnackBar('Notifications are blocked. Please allow them in your phone settings.');
+      _showSnackBar(context.trRead('pf_notif_blocked'));
     } else if (result == ReminderPermissionResult.needsAlarmPermission) {
-      _showSnackBar('Please allow "Alarms & reminders" for Lunary, then come back.');
+      _showSnackBar(context.trRead('pf_alarm_needed'));
     }
   }
 
   Future<void> _toggleReminder(_ReminderDef d, bool value) async {
     final time = _reminderTime[d.key] ?? d.defaultTime;
+    final title = context.trRead(d.titleKey);
+    final body = context.trRead(d.bodyKey);
     try {
       if (value) {
         await ReminderService.enableDaily(
           key: d.key,
           id: d.id,
-          title: d.title,
-          body: d.body,
+          title: title,
+          body: body,
           time: time,
         );
       } else {
@@ -1698,23 +1672,28 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       }
       if (!mounted) return;
       setState(() => _reminderOn[d.key] = value);
-      _showSnackBar(value ? '${d.title} set for ${time.format(context)}' : '${d.title} turned off');
+      _showSnackBar(value
+          ? context.trRead('pf_rem_set', {'title': title, 'time': time.format(context)})
+          : context.trRead('pf_rem_off', {'title': title}));
     } catch (e) {
-      _showSnackBar('Could not set the alarm. Please check the alarm permission.');
+      if (!mounted) return;
+      _showSnackBar(context.trRead('pf_rem_fail'));
     }
   }
 
   Future<void> _pickReminderTime(_ReminderDef d) async {
     final current = _reminderTime[d.key] ?? d.defaultTime;
     final picked = await showTimePicker(context: context, initialTime: current);
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
 
+    final title = context.trRead(d.titleKey);
+    final body = context.trRead(d.bodyKey);
     try {
       await ReminderService.enableDaily(
         key: d.key,
         id: d.id,
-        title: d.title,
-        body: d.body,
+        title: title,
+        body: body,
         time: picked,
       );
       if (!mounted) return;
@@ -1722,9 +1701,11 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
         _reminderTime[d.key] = picked;
         _reminderOn[d.key] = true;
       });
-      _showSnackBar('${d.title} set for ${picked.format(context)}');
+      _showSnackBar(
+          context.trRead('pf_rem_set', {'title': title, 'time': picked.format(context)}));
     } catch (e) {
-      _showSnackBar('Could not set the alarm. Please check the alarm permission.');
+      if (!mounted) return;
+      _showSnackBar(context.trRead('pf_rem_fail'));
     }
   }
 
@@ -1741,7 +1722,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     return Column(
       key: const ValueKey('RemindersPage'),
       children: [
-        _buildSubPageHeader('Reminders'),
+        _buildSubPageHeader(context.tr('pf_reminders')),
         Expanded(
           child: _reminderChecking
               ? Center(child: CircularProgressIndicator(color: AppColors.primaryPurple))
@@ -1777,14 +1758,15 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 child: Icon(Icons.alarm, color: AppColors.primaryPurple, size: 36),
               ),
               const SizedBox(height: 16),
-              const Text('Allow Lunary to use alarms?',
+              Text(context.tr('pf_alarm_title'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.darkText)),
               const SizedBox(height: 10),
-              const Text(
-                'Lunary needs permission to send notifications and set alarms so your reminders ring at the time you choose.',
+              Text(
+                context.tr('pf_alarm_body'),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.5),
+                style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText, height: 1.5),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -1796,14 +1778,15 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: _allowReminders,
-                  child: const Text('Allow',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                  child: Text(context.tr('allow'),
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
               const SizedBox(height: 6),
               TextButton(
                 onPressed: () => setState(() => _currentPage = ProfileSubPage.main),
-                child: const Text('Not now', style: TextStyle(color: Colors.grey)),
+                child: Text(context.tr('not_now'), style: const TextStyle(color: Colors.grey)),
               ),
             ],
           ),
@@ -1815,7 +1798,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
   Widget _buildReminderList() {
     final sections = <String>[];
     for (final d in _reminderDefs) {
-      if (!sections.contains(d.section)) sections.add(d.section);
+      if (!sections.contains(d.sectionKey)) sections.add(d.sectionKey);
     }
 
     return ListView(
@@ -1826,8 +1809,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     );
   }
 
-  Widget _buildReminderSection(String section) {
-    final defs = _reminderDefs.where((d) => d.section == section).toList();
+  /// [sectionKey] adalah key di app_strings.dart (mis. 'rem_sec_life').
+  Widget _buildReminderSection(String sectionKey) {
+    final defs = _reminderDefs.where((d) => d.sectionKey == sectionKey).toList();
     final tiles = <Widget>[];
     for (int i = 0; i < defs.length; i++) {
       tiles.add(_buildReminderTile(defs[i]));
@@ -1839,7 +1823,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(section,
+          child: Text(context.tr(sectionKey),
               style: TextStyle(
                   fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.primaryPurple)),
         ),
@@ -1857,9 +1841,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       onTap: () => _pickReminderTime(d),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: Icon(d.icon, color: AppColors.primaryPurple),
-      title: Text(d.title,
+      title: Text(context.tr(d.titleKey),
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkText)),
-      subtitle: Text(on ? time.format(context) : 'Off',
+      subtitle: Text(on ? time.format(context) : context.tr('off'),
           style: TextStyle(fontSize: 12, color: on ? AppColors.primaryPurple : Colors.grey)),
       trailing: Switch(
         value: on,
@@ -1884,7 +1868,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     return Column(
       key: const ValueKey('CycleSettingsPage'),
       children: [
-        _buildSubPageHeader('Cycle and ovulation'),
+        _buildSubPageHeader(context.tr('pf_cycle_ovulation')),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(20),
@@ -1900,65 +1884,57 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   children: [
                     // Durasi siklus & periode
                     _buildNumberDropdown(
-                      label: 'Cycle length (days)',
+                      label: context.tr('pf_cycle_length'),
                       value: CycleSettings.cycleLength,
                       min: 20,
                       max: 100,
                       onChanged: (v) => _updateCycleSetting(() => CycleSettings.cycleLength = v),
                     ),
                     _buildNumberDropdown(
-                      label: 'Period length (days)',
+                      label: context.tr('pf_period_length'),
                       value: CycleSettings.periodLength,
                       min: 1,
                       max: 12,
                       onChanged: (v) => _updateCycleSetting(() => CycleSettings.periodLength = v),
                     ),
-                    _buildSettingDescription(
-                      'The app predicts based on your cycle length and period length settings. '
-                          'However, if you log your periods regularly, predictions will follow the data you have logged.',
-                    ),
+                    _buildSettingDescription(context.tr('pf_cycle_len_desc')),
                     _buildSettingDivider(),
 
                     // Peluang hamil
                     SwitchListTile(
                       activeColor: AppColors.primaryPurple,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                      title: const Text('Chance of pregnancy',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkText)),
+                      title: Text(context.tr('pf_pregnancy_chance'),
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkText)),
                       value: CycleSettings.showPregnancyChance,
                       onChanged: (v) => _updateCycleSetting(() => CycleSettings.showPregnancyChance = v),
                     ),
-                    _buildSettingDescription(
-                      'If you turn this off, only your ovulation day will be shown.',
-                    ),
+                    _buildSettingDescription(context.tr('pf_pregnancy_desc')),
                     _buildSettingDivider(),
 
                     // Fase luteal
                     _buildNumberDropdown(
-                      label: 'Luteal phase (days)',
+                      label: context.tr('pf_luteal'),
                       value: CycleSettings.lutealPhase,
                       min: 8,
                       max: 17,
                       onChanged: (v) => _updateCycleSetting(() => CycleSettings.lutealPhase = v),
                     ),
-                    _buildSettingDescription(
-                      'The luteal phase is the time between ovulation and the start of your next period. '
-                          'If you know how long your luteal phase is, enter it for more accurate ovulation predictions.',
-                    ),
+                    _buildSettingDescription(context.tr('pf_luteal_desc')),
                     _buildSettingDivider(),
 
                     // Tampilkan hari siklus
                     SwitchListTile(
                       activeColor: AppColors.primaryPurple,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                      title: const Text('Show cycle days',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkText)),
+                      title: Text(context.tr('pf_show_cycle_days'),
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkText)),
                       value: CycleSettings.showCycleDays,
                       onChanged: (v) => _updateCycleSetting(() => CycleSettings.showCycleDays = v),
                     ),
-                    _buildSettingDescription(
-                      'Cycle days (day 1, 2, 3, etc.) will be shown right above the calendar dates.',
-                    ),
+                    _buildSettingDescription(context.tr('pf_show_cycle_days_desc')),
                     const SizedBox(height: 4),
                     _buildCycleDayPreview(),
                     const SizedBox(height: 20),
@@ -1993,7 +1969,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               value: value,
               isExpanded: true,
               menuMaxHeight: 300,
-              hint: Text('Select', style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
+              hint: Text(context.tr('select'),
+                  style: TextStyle(fontSize: 14, color: Colors.grey.shade600)),
               underline: Container(height: 1, color: Colors.grey.shade300),
               items: List.generate(max - min + 1, (i) {
                 final n = min + i;
@@ -2068,32 +2045,32 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     return Column(
       key: const ValueKey('PrivacySettingsPage'),
       children: [
-        _buildSubPageHeader('Privacy Settings'),
+        _buildSubPageHeader(context.tr('pf_privacy_title')),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
             children: [
-              _buildSectionTitle('General'),
+              _buildSectionTitle(context.tr('pf_general')),
               _buildCardContainer([
                 _buildListTile(
                   icon: Icons.shield_outlined,
-                  title: 'About Lunary privacy',
-                  subtitle: 'See how Lunary keeps your data safe.',
+                  title: context.tr('pf_about_privacy'),
+                  subtitle: context.tr('pf_about_privacy_sub'),
                   onTap: _showPrivacyInfoSheet,
                 ),
               ]),
               const SizedBox(height: 20),
-              _buildSectionTitle('My Privacy'),
+              _buildSectionTitle(context.tr('pf_my_privacy')),
               _buildCardContainer([
                 _buildListTile(
                   icon: Icons.admin_panel_settings_outlined,
-                  title: 'Manage your consent',
-                  subtitle: 'Choose and control your privacy options.',
+                  title: context.tr('pf_consent_title'),
+                  subtitle: context.tr('pf_manage_consent_sub'),
                   onTap: _showConsentSheet,
                 ),
               ]),
               const SizedBox(height: 20),
-              _buildSectionTitle('ALWAYS ACTIVE'),
+              _buildSectionTitle(context.tr('pf_always_active')),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -2101,24 +2078,25 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: Colors.grey.shade200),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Security notifications',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText)),
-                    SizedBox(height: 6),
+                    Text(context.tr('pf_security_notif'),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+                    const SizedBox(height: 6),
                     Text(
-                      'You will automatically receive notifications about potentially suspicious activity related to your account.',
-                      style: TextStyle(fontSize: 12.5, color: Colors.grey, height: 1.4),
+                      context.tr('pf_security_notif_body'),
+                      style: const TextStyle(fontSize: 12.5, color: Colors.grey, height: 1.4),
                     ),
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
                 child: Text(
-                  'Security notifications will be sent to the email linked to your Lunary account.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.4),
+                  context.tr('pf_security_notif_note'),
+                  style: const TextStyle(fontSize: 12, color: Colors.grey, height: 1.4),
                 ),
               ),
               // Hapus akun hanya relevan kalau user sudah login
@@ -2128,9 +2106,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   _buildListTile(
                     icon: Icons.delete_outline,
                     iconColor: Colors.redAccent,
-                    title: 'Delete my account',
+                    title: context.tr('pf_delete_my_account'),
                     titleColor: Colors.redAccent,
-                    subtitle: 'Permanently delete your account and all data.',
+                    subtitle: context.tr('pf_delete_my_account_sub'),
                     onTap: _showDeleteAccountDialog,
                   ),
                 ]),
@@ -2145,13 +2123,13 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
   Widget _buildHelpPage() {
     final query = _helpQuery.trim().toLowerCase();
 
-    // Filter FAQ berdasarkan kata kunci di pertanyaan atau jawaban
+    // Filter FAQ berdasarkan kata kunci di pertanyaan atau jawaban (teks terjemahan)
     final List<Map<String, dynamic>> visibleCategories = [];
     for (final category in _faqs) {
       final matches = (category['faqs'] as List).where((faq) {
         if (query.isEmpty) return true;
-        return faq['q'].toString().toLowerCase().contains(query) ||
-            faq['a'].toString().toLowerCase().contains(query);
+        return context.tr(faq['q'].toString()).toLowerCase().contains(query) ||
+            context.tr(faq['a'].toString()).toLowerCase().contains(query);
       }).toList();
       if (matches.isNotEmpty) {
         visibleCategories.add({
@@ -2165,7 +2143,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     return Column(
       key: const ValueKey('HelpPage'),
       children: [
-        _buildSubPageHeader('Help Center'),
+        _buildSubPageHeader(context.tr('pf_help_center')),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(20),
@@ -2178,14 +2156,15 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                 ),
                 child: Column(
                   children: [
-                    const Text('How can we help you?',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+                    Text(context.tr('pf_how_help'),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.darkText)),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _helpSearchController,
                       onChanged: (value) => setState(() => _helpQuery = value),
                       decoration: InputDecoration(
-                        hintText: 'Search help topics...',
+                        hintText: context.tr('pf_search_help'),
                         prefixIcon: Icon(Icons.search, color: AppColors.primaryPurple),
                         suffixIcon: _helpQuery.isNotEmpty
                             ? IconButton(
@@ -2211,12 +2190,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Column(
                     children: [
-                      const Text('No help topics found.',
-                          style: TextStyle(fontSize: 13, color: AppColors.darkerSubText)),
+                      Text(context.tr('pf_no_topics'),
+                          style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText)),
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: _openLunaryAI,
-                        child: Text('Ask Lunary AI instead',
+                        child: Text(context.tr('pf_ask_ai_instead'),
                             style: TextStyle(
                                 color: AppColors.primaryPurple, fontWeight: FontWeight.bold)),
                       ),
@@ -2233,7 +2212,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                         children: [
                           Icon(category['icon'] as IconData, size: 18, color: AppColors.primaryPurple),
                           const SizedBox(width: 8),
-                          Text(category['title'].toString(),
+                          Text(context.tr(category['title'].toString()),
                               style: const TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.darkText)),
                         ],
@@ -2249,7 +2228,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                       child: Column(
                         children: (category['faqs'] as List).map<Widget>((faq) {
                           return ExpansionTile(
-                            title: Text(faq['q'].toString(),
+                            title: Text(context.tr(faq['q'].toString()),
                                 style: const TextStyle(
                                     fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.darkText)),
                             children: [
@@ -2257,7 +2236,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                                 padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
                                 child: Align(
                                   alignment: Alignment.centerLeft,
-                                  child: Text(faq['a'].toString(),
+                                  child: Text(context.tr(faq['a'].toString()),
                                       style: const TextStyle(
                                           fontSize: 12, color: AppColors.darkerSubText, height: 1.4)),
                                 ),
@@ -2294,19 +2273,19 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                               color: AppColors.primaryPurple, size: 22),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Still need help?',
-                                  style: TextStyle(
+                              Text(context.tr('pf_still_help'),
+                                  style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.darkText)),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
-                                "Can't find your answer? Ask Lunary AI and get help right away.",
-                                style: TextStyle(
+                                context.tr('pf_still_help_body'),
+                                style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.darkerSubText,
                                     height: 1.3),
@@ -2330,8 +2309,8 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                         onPressed: _openLunaryAI,
                         icon: const Icon(Icons.auto_awesome,
                             size: 18, color: Colors.white),
-                        label: const Text('Ask Lunary AI',
-                            style: TextStyle(
+                        label: Text(context.tr('pf_ask_ai'),
+                            style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white)),
@@ -2478,13 +2457,5 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       ),
       trailing: const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
     );
-  }
-
-  String _getMonthName(int month) {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
-    ];
-    return months[month - 1];
   }
 }

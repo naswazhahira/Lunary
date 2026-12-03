@@ -6,11 +6,17 @@ import '../../../core/widgets/app_bottom_nav_bar.dart';
 import '../../../core/widgets/app_profile_avatar.dart';
 import '../../../core/routing/app_navigation.dart';
 import '../../../core/providers/cycle_provider.dart';
+import '../../../core/localization/app_strings.dart';
 
 class _ChatMessage {
   final String text;
   final bool isUser;
-  const _ChatMessage({required this.text, required this.isUser});
+  final bool isWelcome;
+  const _ChatMessage({
+    required this.text,
+    required this.isUser,
+    this.isWelcome = false,
+  });
 }
 
 class LunaryAiScreen extends StatefulWidget {
@@ -26,22 +32,20 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
   final List<_ChatMessage> _messages = [];
   bool _isTyping = false;
 
-  static const List<String> _suggestions = [
-    'What phase am I in?',
-    'When is my next period?',
-    'Am I fertile now?',
-    'How to relieve cramps?',
-    'Foods for my phase',
-    'Help with mood swings',
+  static const List<String> _suggestionKeys = [
+    'ai_sug_phase',
+    'ai_sug_next',
+    'ai_sug_fertile',
+    'ai_sug_cramps',
+    'ai_sug_food',
+    'ai_sug_mood',
   ];
 
   @override
   void initState() {
     super.initState();
-    _messages.add(const _ChatMessage(
-      isUser: false,
-      text: "Hi Awa! I'm Lunary AI 🌙\n\nAsk me anything about your cycle, symptoms, nutrition, or mood. Tap a suggestion below to get started.",
-    ));
+    // Teks sambutan diterjemahkan saat dirender (lihat _buildBubble)
+    _messages.add(const _ChatMessage(isUser: false, text: '', isWelcome: true));
   }
 
   @override
@@ -87,108 +91,74 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
 
   bool _has(String text, List<String> keys) => keys.any((k) => text.contains(k));
 
-  String _phaseTip(CyclePhase phase) {
-    switch (phase) {
-      case CyclePhase.period:
-        return 'Rest when you need to, stay warm, and eat iron-rich foods like spinach and lentils.';
-      case CyclePhase.follicular:
-        return 'Your energy is rising. It is a great time for workouts and starting new things.';
-      case CyclePhase.fertile:
-        return 'You are in your fertile window, and your energy is usually at its peak.';
-      case CyclePhase.luteal:
-        return 'Progesterone is higher now. Prioritize sleep, magnesium-rich snacks, and gentle exercise.';
-      case CyclePhase.none:
-        return 'Log your period in the Calendar tab so I can personalize my answers.';
-    }
+  String _displayName() {
+    final fullName = (globalUserData?['name'] ?? '').trim();
+    if (!isUserLoggedIn || fullName.isEmpty) return context.trRead('there');
+    return fullName.split(' ').first;
   }
+
+  String _phaseName(CyclePhase phase) => context.trRead('phase_${phase.name}');
+
+  String _phaseTip(CyclePhase phase) => context.trRead('ai_tip_${phase.name}');
 
   String _generateReply(String input) {
     final cycle = context.read<CycleProvider>();
     final t = input.toLowerCase();
     final hasData = cycle.hasCycleData;
     final phase = cycle.currentPhase;
-    final label = cycle.currentPhaseLabel;
+    final label = _phaseName(phase);
     final day = cycle.currentCycleDay;
     final daysLeft = cycle.daysUntilNextPeriod;
+    String tr(String key, [Map<String, String>? args]) => context.trRead(key, args);
 
-    if (_has(t, ['phase', 'fase', 'where am i', 'today'])) {
-      if (!hasData) {
-        return "I don't have any cycle data yet. Log your period in the Calendar tab and I'll tell you exactly which phase you're in.";
-      }
-      return "Right now you're in the $label, on day $day of your cycle.\n\n${_phaseTip(phase)}";
+    // Makanan & kram dicek lebih dulu: "Foods for my phase" mengandung kata "phase",
+    // dan "kram haid" mengandung kata "haid".
+    if (_has(t, ['food', 'eat', 'diet', 'nutrition', 'makan', 'nutrisi', 'gizi'])) {
+      return tr('ai_food_${phase.name}');
     }
 
-    if (_has(t, ['next period', 'when is my', 'haid', 'late', 'due'])) {
-      if (!hasData || daysLeft == null) {
-        return "I can't predict your next period yet. Log your last period in the Calendar tab first.";
-      }
-      if (daysLeft == 0) {
-        return 'Your next period is expected today. Keep supplies handy and take it easy 💜';
-      }
-      return 'Your next period is predicted in about $daysLeft day${daysLeft == 1 ? '' : 's'}. Predictions get more accurate the more cycles you log.';
+    if (_has(t, ['cramp', 'pain', 'kram', 'nyeri', 'hurt', 'ache', 'sakit'])) {
+      return tr('ai_cramps');
     }
 
-    if (_has(t, ['fertile', 'pregnan', 'ovulat', 'subur', 'hamil'])) {
-      if (!hasData) {
-        return 'Log your period first, then I can estimate your fertile window.';
-      }
-      if (phase == CyclePhase.fertile) {
-        return "Yes, you're in your fertile window right now, so the chance of getting pregnant is high. Ovulation is usually around the middle of the window.";
-      }
-      return "You're in the $label, so the chance of getting pregnant is low right now. Remember this is only an estimate, not a contraceptive method.";
+    if (_has(t, ['phase', 'fase', 'where am i', 'today', 'hari ini'])) {
+      if (!hasData) return tr('ai_phase_nodata');
+      return tr('ai_phase_now', {
+        'phase': label,
+        'day': '$day',
+        'tip': _phaseTip(phase),
+      });
     }
 
-    if (_has(t, ['cramp', 'pain', 'kram', 'nyeri', 'hurt', 'ache'])) {
-      return 'To ease period cramps you can try:\n\n'
-          '• A warm compress on your lower belly for 15–20 minutes\n'
-          '• Warm ginger or chamomile tea\n'
-          '• Gentle stretches like Child\'s Pose or Cat-Cow\n'
-          '• Staying hydrated\n\n'
-          'If the pain is severe or stops you from doing daily activities, please see a doctor.';
+    if (_has(t, ['next period', 'when is my', 'haid', 'late', 'due', 'berikutnya', 'kapan', 'terlambat', 'telat'])) {
+      if (!hasData || daysLeft == null) return tr('ai_next_nodata');
+      if (daysLeft == 0) return tr('ai_next_today');
+      return tr(daysLeft == 1 ? 'ai_next_in_one' : 'ai_next_in_many', {'n': '$daysLeft'});
     }
 
-    if (_has(t, ['food', 'eat', 'diet', 'nutrition', 'makan', 'nutrisi'])) {
-      switch (phase) {
-        case CyclePhase.period:
-          return 'During your period, focus on iron: spinach, lean meat, lentils, and eggs. Pair them with vitamin C (oranges, tomatoes) to help absorption.';
-        case CyclePhase.follicular:
-          return 'In the follicular phase, go for fresh vegetables, whole grains, and fermented foods to support rising estrogen.';
-        case CyclePhase.fertile:
-          return 'Around ovulation, light and fiber-rich meals work well: leafy greens, berries, nuts, and plenty of water.';
-        case CyclePhase.luteal:
-          return 'In the luteal phase, magnesium helps: dark chocolate, bananas, avocado, and nuts. Cut back on caffeine and sugar to ease PMS.';
-        case CyclePhase.none:
-          return 'A balanced plate with iron, magnesium, and omega-3 (salmon, chia seeds) supports your cycle. Log your period and I can tailor this to your phase.';
-      }
+    if (_has(t, ['fertile', 'pregnan', 'ovulat', 'subur', 'hamil', 'ovulasi'])) {
+      if (!hasData) return tr('ai_fertile_nodata');
+      if (phase == CyclePhase.fertile) return tr('ai_fertile_yes');
+      return tr('ai_fertile_no', {'phase': label});
     }
 
-    if (_has(t, ['mood', 'sad', 'anxious', 'anxiety', 'stress', 'emotion', 'irritable', 'pms'])) {
-      return 'Hormone shifts can really affect your mood, and what you feel is valid 💜\n\n'
-          '• Take a 20-minute walk to boost endorphins\n'
-          '• Limit caffeine and sugar\n'
-          '• Aim for 7–8 hours of sleep\n'
-          '• Journal or talk to someone you trust\n\n'
-          'If low mood lasts for weeks, consider talking to a professional.';
+    if (_has(t, ['mood', 'sad', 'anxious', 'anxiety', 'stress', 'emotion', 'irritable', 'pms', 'sedih', 'cemas', 'stres', 'emosi'])) {
+      return tr('ai_mood');
     }
 
-    if (_has(t, ['exercise', 'workout', 'yoga', 'sport', 'olahraga'])) {
-      return 'Match your workout to your phase:\n\n'
-          '• Period: gentle yoga or walking\n'
-          '• Follicular: strength training and cardio\n'
-          '• Fertile: high-energy workouts\n'
-          '• Luteal: pilates, swimming, or light cardio\n\n'
-          'Right now (${hasData ? label : 'no data'}): ${_phaseTip(phase)}';
+    if (_has(t, ['exercise', 'workout', 'yoga', 'sport', 'olahraga', 'latihan'])) {
+      return tr('ai_exercise', {'phase': label, 'tip': _phaseTip(phase)});
     }
 
-    if (_has(t, ['sleep', 'tired', 'fatigue', 'tidur', 'lelah'])) {
-      return 'Feeling tired is common, especially during your period and the late luteal phase. Keep a regular sleep schedule, avoid screens before bed, and eat iron-rich foods. If you feel extremely exhausted, a doctor can check for iron deficiency.';
+    if (_has(t, ['sleep', 'tired', 'fatigue', 'tidur', 'lelah', 'capek'])) {
+      return tr('ai_sleep');
     }
 
-    if (_has(t, ['hello', 'hi', 'hey', 'halo', 'thanks', 'thank'])) {
-      return "Hi Awa! 🌙 I'm here whenever you need me. Ask me about your phase, period prediction, cramps, food, or mood.";
+    if (_has(t, ['hello', 'hi', 'hey', 'halo', 'thanks', 'thank', 'terima kasih'])) {
+      return tr('ai_hello', {'name': _displayName()});
     }
 
-    return "That's a good question! I'm still learning, so my answers are simulated for now. Try asking about your phase, next period, fertile window, cramps, nutrition, or mood.";
+    return tr('ai_fallback');
   }
 
   @override
@@ -229,11 +199,11 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
         children: [
           _aiAvatar(size: 44),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Lunary AI',
                   style: TextStyle(
                     fontSize: 22,
@@ -242,10 +212,10 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
                     letterSpacing: -0.5,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Demo mode • not medical advice',
-                  style: TextStyle(fontSize: 12, color: AppColors.darkerSubText),
+                  context.tr('ai_subtitle'),
+                  style: const TextStyle(fontSize: 12, color: AppColors.darkerSubText),
                 ),
               ],
             ),
@@ -262,18 +232,14 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [AppColors.primaryPink, AppColors.primaryPurple],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Colors.white,
       ),
       child: Center(
         child: SizedBox(
-          width: size * 0.5,
-          height: size * 0.5,
+          width: size * 0.55,
+          height: size * 0.55,
           child: CustomPaint(
-            painter: LunaryCrescentPainter(baseColor: Colors.white),
+            painter: LunaryCrescentPainter(baseColor: AppColors.navActive),
           ),
         ),
       ),
@@ -297,6 +263,9 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
 
   Widget _buildBubble(_ChatMessage msg) {
     final isUser = msg.isUser;
+    final text = msg.isWelcome
+        ? context.tr('ai_welcome', {'name': _displayName()})
+        : msg.text;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -331,7 +300,7 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
                 ],
               ),
               child: Text(
-                msg.text,
+                text,
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.4,
@@ -379,17 +348,19 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
   }
 
   Widget _buildSuggestions() {
+    final suggestions = _suggestionKeys.map((k) => context.tr(k)).toList();
+
     return SizedBox(
       height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        itemCount: _suggestions.length,
+        itemCount: suggestions.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           return GestureDetector(
-            onTap: () => _send(_suggestions[i]),
+            onTap: () => _send(suggestions[i]),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
@@ -399,7 +370,7 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
                 border: Border.all(color: AppColors.primaryPurple.withOpacity(0.3)),
               ),
               child: Text(
-                _suggestions[i],
+                suggestions[i],
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -437,11 +408,11 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
                 textInputAction: TextInputAction.send,
                 onSubmitted: _send,
                 style: const TextStyle(fontSize: 14, color: AppColors.darkText),
-                decoration: const InputDecoration(
-                  hintText: 'Ask Lunary AI...',
-                  hintStyle: TextStyle(fontSize: 14, color: AppColors.subText),
+                decoration: InputDecoration(
+                  hintText: context.tr('ai_hint'),
+                  hintStyle: const TextStyle(fontSize: 14, color: AppColors.subText),
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 14),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 ),
               ),
             ),

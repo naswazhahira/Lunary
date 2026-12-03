@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/providers/cycle_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../widgets/report_widgets.dart';
@@ -82,17 +83,17 @@ class CycleReportScreen extends StatelessWidget {
     final stats = CycleStats.from(cycle.loggedPeriodDates);
 
     return ReportScaffold(
-      title: 'Cycle length',
+      title: context.tr('rep_cycle_length'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           ReportCard(
-            title: 'Cycle length',
-            subtitle: 'Days from the first day of one period to the first day of the next',
+            title: context.tr('rep_cycle_length'),
+            subtitle: context.tr('rep_cycle_length_sub'),
             child: stats.cycleLengths.isEmpty
-                ? const ReportEmpty(
-              icon: Icons.bar_chart_rounded,
-              message: 'Log at least two periods in the Calendar to see your cycle length.',
+                ? ReportEmpty(
+              icon: Icons.water_drop_outlined,
+              message: context.tr('rep_period_empty'),
             )
                 : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,12 +132,12 @@ class CycleReportScreen extends StatelessWidget {
             ),
           ),
           ReportCard(
-            title: 'Period length',
-            subtitle: 'How many days each period lasted',
+            title: context.tr('rep_period_length'),
+            subtitle: context.tr('rep_period_length_sub'),
             child: stats.periodLengths.isEmpty
-                ? const ReportEmpty(
-              icon: Icons.water_drop_outlined,
-              message: 'Complete a period in the Calendar to see how long it lasts.',
+          ? ReportEmpty(
+              message: context.tr('rep_cycle_empty'),
+              icon: Icons.bar_chart_rounded,
             )
                 : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,22 +154,28 @@ class CycleReportScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: StatChip(
-                        label: 'Average',
-                        value: '${formatNumber(CycleStats.average(stats.periodLengths))} days',
+                        label: context.tr('rep_average'),
+                        value: context.tr('rep_n_days', {
+                          'n': formatNumber(CycleStats.average(stats.cycleLengths)),
+                        }),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: StatChip(
-                        label: 'Shortest',
-                        value: '${CycleStats.minOf(stats.periodLengths)} days',
+                        label: context.tr('rep_shortest'),
+                        value: context.tr('rep_n_days', {
+                          'n': '${CycleStats.minOf(stats.cycleLengths)}',
+                        }),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: StatChip(
-                        label: 'Longest',
-                        value: '${CycleStats.maxOf(stats.periodLengths)} days',
+                        label: context.tr('rep_longest'),
+                        value: context.tr('rep_n_days', {
+                          'n': '${CycleStats.maxOf(stats.cycleLengths)}',
+                        }),
                       ),
                     ),
                   ],

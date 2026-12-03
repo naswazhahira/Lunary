@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/painters/dashed_circle_painter.dart';
 import '../../../core/providers/cycle_provider.dart';
@@ -16,7 +17,6 @@ class WeeklyCalendar extends StatefulWidget {
 }
 
 class _WeeklyCalendarState extends State<WeeklyCalendar> {
-  static const _dayLabels = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
   Timer? _midnightTimer;
 
@@ -85,7 +85,7 @@ class _WeeklyCalendarState extends State<WeeklyCalendar> {
           return Column(
             children: [
               Text(
-                _dayLabels[i],
+                context.tr('wd_$i'),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,

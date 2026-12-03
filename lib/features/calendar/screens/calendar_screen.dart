@@ -7,6 +7,7 @@ import '../../../core/widgets/app_profile_avatar.dart';
 import '../../../core/routing/app_navigation.dart';
 import '../../../core/routing/route_paths.dart';
 import '../../../core/providers/cycle_provider.dart';
+import '../../../core/localization/app_strings.dart';
 import '../widgets/calendar_month_card.dart';
 import '../widgets/calendar_legend.dart';
 import '../widgets/cycle_status_card.dart';
@@ -51,18 +52,18 @@ class CalendarScreen extends StatelessWidget {
                       CycleStatusCard(
                         stats: [
                           CycleStatusStat(
-                            value: 'Day ${cycle.currentCycleDay}',
-                            label: cycle.currentPhaseLabel,
+                            value: context.tr('day_n', {'n': '${cycle.currentCycleDay}'}),
+                            label: context.phaseLabel(cycle.currentPhase),
                             icon: Icons.egg_outlined,
                           ),
                           CycleStatusStat(
                             value: cycle.daysUntilNextPeriod?.toString() ?? '-',
-                            label: 'days to next period',
+                            label: context.tr('days_to_next_period'),
                             icon: Icons.calendar_month_outlined,
                           ),
                           CycleStatusStat(
                             value: cycle.daysUntilOvulation?.toString() ?? '-',
-                            label: 'days to ovulation',
+                            label: context.tr('days_to_ovulation'),
                             icon: Icons.egg,
                           ),
                         ],
@@ -99,9 +100,9 @@ class CalendarScreen extends StatelessWidget {
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 ).createShader(Rect.fromLTWH(0, 0, bounds.width, bounds.height)),
-                child: const Text(
-                  'Period Tracker',
-                  style: TextStyle(
+                child: Text(
+                  context.tr('period_tracker'),
+                  style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -110,9 +111,9 @@ class CalendarScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Understand your cycle',
-                style: TextStyle(fontSize: 13, color: AppColors.darkerSubText),
+              Text(
+                context.tr('understand_cycle'),
+                style: const TextStyle(fontSize: 13, color: AppColors.darkerSubText),
               ),
             ],
           ),
@@ -166,7 +167,7 @@ class CalendarScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _formatDate(cycle.selectedDate),
+                  _formatDate(context, cycle.selectedDate),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -176,8 +177,8 @@ class CalendarScreen extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   !canTrack
-                      ? "Can't log a future date"
-                      : (isPeriod ? 'Marked as period' : 'Toggle period status'),
+                      ? context.tr('cant_log_future')
+                      : (isPeriod ? context.tr('marked_period') : context.tr('toggle_period')),
                   style: const TextStyle(fontSize: 11, color: AppColors.darkerSubText),
                 ),
               ],
@@ -208,7 +209,7 @@ class CalendarScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      isPeriod ? 'Period (On)' : 'Log Period',
+                      isPeriod ? context.tr('period_on') : context.tr('log_period'),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 11.5,
@@ -224,11 +225,7 @@ class CalendarScreen extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  String _formatDate(BuildContext context, DateTime date) {
+    return '${date.day} ${context.monthName(date.month)} ${date.year}';
   }
 }

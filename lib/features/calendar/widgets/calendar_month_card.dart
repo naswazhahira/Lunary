@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/painters/dashed_circle_painter.dart';
+import '../../../core/localization/app_strings.dart';
 import '../models/calendar_day.dart';
 
 class CalendarMonthCard extends StatelessWidget {
@@ -20,12 +21,6 @@ class CalendarMonthCard extends StatelessWidget {
     required this.onNextMonth,
     required this.onDaySelected,
   }) : super(key: key);
-
-  static const _monthNames = [
-    'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
-    'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER',
-  ];
-  static const _weekdayLabels = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
   @override
   Widget build(BuildContext context) {
@@ -47,9 +42,9 @@ class CalendarMonthCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _buildMonthHeader(),
+          _buildMonthHeader(context),
           const SizedBox(height: 20),
-          _buildWeekdayRow(),
+          _buildWeekdayRow(context),
           const SizedBox(height: 8),
           LayoutBuilder(
             builder: (context, constraints) => _buildDayGrid(constraints.maxWidth),
@@ -59,7 +54,7 @@ class CalendarMonthCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMonthHeader() {
+  Widget _buildMonthHeader(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -68,7 +63,7 @@ class CalendarMonthCard extends StatelessWidget {
           icon: Icon(Icons.chevron_left, color: AppColors.primaryPurple),
         ),
         Text(
-          '${_monthNames[month.month - 1]} ${month.year}',
+          '${context.monthName(month.month).toUpperCase()} ${month.year}',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -84,19 +79,20 @@ class CalendarMonthCard extends StatelessWidget {
     );
   }
 
-  Widget _buildWeekdayRow() {
+  Widget _buildWeekdayRow(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: _weekdayLabels
-          .map((label) => Text(
-        label,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: AppColors.calendarNumber,
+      children: List.generate(
+        7,
+            (i) => Text(
+          context.tr('wd_$i'),
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: AppColors.calendarNumber,
+          ),
         ),
-      ))
-          .toList(),
+      ),
     );
   }
 

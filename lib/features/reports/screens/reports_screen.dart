@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/localization/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/cycle_provider.dart';
 import '../../../core/services/tracker_store.dart';
@@ -60,7 +61,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     context.watchTheme(); // Menambahkan watchTheme sesuai diff
 
     return ReportScaffold(
-      title: 'Charts & reports',
+      title: context.tr('charts_reports'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -101,10 +102,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              const Text('Cycle length',
-                  style: TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText)),
-              const SizedBox(height: 12),
+          Text(context.tr('rep_cycle_length'),
+            style: const TextStyle(
+                fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkText)),
+                  const SizedBox(height: 12),
               SimpleBarChart(
                 values: hasData
                     ? stats.cycleLengths.map((e) => e.toDouble()).toList()
@@ -118,8 +119,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
               const SizedBox(height: 10),
               Text(
                 hasData
-                    ? 'Average ${formatNumber(CycleStats.average(stats.cycleLengths))} days · ${stats.cycleLengths.length} cycles'
-                    : 'Log at least 2 periods in the Calendar',
+                    ? context.tr('rep_avg_cycles', {
+                  'avg': formatNumber(CycleStats.average(stats.cycleLengths)),
+                  'n': '${stats.cycleLengths.length}',
+                })
+                    : context.tr('rep_log_two'),
                 style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
             ],
@@ -132,9 +136,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget _buildTrackerCard(TrackerInfo info) {
     final latest = _latest[info.type];
     final subtitle = latest == null
-        ? 'No data yet'
+        ? context.tr('no_data_yet')
         : '${info.format(latest.value, widget.isMetric)}\n${shortDate(latest.key)}';
-
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
@@ -158,7 +161,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 child: Icon(info.icon, color: info.color, size: 26),
               ),
               const SizedBox(height: 10),
-              Text(info.title,
+              Text(context.trOr('tracker_${info.type.name}', info.title),
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

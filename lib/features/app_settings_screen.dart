@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/painters/dashed_circle_painter.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/providers/locale_controller.dart';
+import '../../../core/localization/app_strings.dart';
 import 'reports/widgets/report_widgets.dart';
 
 class AppSettingsScreen extends StatelessWidget {
@@ -10,15 +12,38 @@ class AppSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themes = context.watch<ThemeController>();
+    final lang = context.watch<LocaleController>();
 
     return ReportScaffold(
-      title: 'App settings',
+      title: context.tr('settings_title'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // ===== Bahasa =====
           ReportCard(
-            title: 'Theme',
-            subtitle: 'Choose the colors Lunary uses across the whole app',
+            title: context.tr('language'),
+            subtitle: context.tr('language_subtitle'),
+            child: Column(
+              children: [
+                _LanguageTile(
+                  label: 'English',
+                  selected: lang.code == 'en',
+                  onTap: () => lang.setLanguage('en'),
+                ),
+                const Divider(height: 1),
+                _LanguageTile(
+                  label: 'Bahasa Indonesia',
+                  selected: lang.code == 'id',
+                  onTap: () => lang.setLanguage('id'),
+                ),
+              ],
+            ),
+          ),
+
+          // ===== Tema =====
+          ReportCard(
+            title: context.tr('theme'),
+            subtitle: context.tr('theme_subtitle'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -41,24 +66,24 @@ class AppSettingsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Preview',
-                  style: TextStyle(
+                Text(
+                  context.tr('preview'),
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: AppColors.darkText,
                   ),
                 ),
                 const SizedBox(height: 12),
-                _buildPreview(),
+                _buildPreview(context),
               ],
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              'Your choice is saved on this device.',
-              style: TextStyle(fontSize: 11.5, color: Colors.grey, height: 1.4),
+              context.tr('saved_on_device'),
+              style: const TextStyle(fontSize: 11.5, color: Colors.grey, height: 1.4),
             ),
           ),
         ],
@@ -67,7 +92,7 @@ class AppSettingsScreen extends StatelessWidget {
   }
 
   /// Contoh penanda kalender dengan warna tema yang sedang aktif.
-  Widget _buildPreview() {
+  Widget _buildPreview(BuildContext context) {
     const numberStyle = TextStyle(
       color: Colors.white,
       fontWeight: FontWeight.bold,
@@ -88,7 +113,7 @@ class AppSettingsScreen extends StatelessWidget {
             ),
             child: const Text('12', style: numberStyle),
           ),
-          'Period',
+          context.tr('legend_period'),
         ),
         _previewItem(
           Container(
@@ -101,7 +126,7 @@ class AppSettingsScreen extends StatelessWidget {
             ),
             child: const Text('19', style: numberStyle),
           ),
-          'Predicted',
+          context.tr('legend_predicted'),
         ),
         _previewItem(
           SizedBox(
@@ -121,7 +146,7 @@ class AppSettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          'Fertile',
+          context.tr('legend_fertile'),
         ),
         _previewItem(
           SizedBox(
@@ -138,7 +163,7 @@ class AppSettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          'Ovulation',
+          context.tr('legend_ovulation'),
         ),
       ],
     );
@@ -155,6 +180,40 @@ class AppSettingsScreen extends StatelessWidget {
           style: const TextStyle(fontSize: 11, color: AppColors.darkerSubText),
         ),
       ],
+    );
+  }
+}
+
+/// Baris pilihan bahasa dengan tanda centang untuk yang aktif.
+class _LanguageTile extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _LanguageTile({
+    Key? key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: onTap,
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+          color: AppColors.darkText,
+        ),
+      ),
+      trailing: selected
+          ? Icon(Icons.check_circle_rounded, color: AppColors.primaryPurple, size: 22)
+          : const Icon(Icons.circle_outlined, color: Colors.grey, size: 22),
     );
   }
 }
@@ -182,6 +241,12 @@ class _ThemeCard extends StatelessWidget {
         border: Border.all(color: Colors.white, width: 1.5),
       ),
     );
+  }
+
+  /// Pakai terjemahan kalau ada, kalau tidak pakai teks asli dari AppPalette.
+  String _label(BuildContext context, String key, String fallback) {
+    final value = context.tr(key);
+    return value == key ? fallback : value;
   }
 
   @override
@@ -251,7 +316,7 @@ class _ThemeCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              palette.name,
+              _label(context, 'palette_${palette.id}_name', palette.name),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 13,
@@ -261,7 +326,7 @@ class _ThemeCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              palette.subtitle,
+              _label(context, 'palette_${palette.id}_subtitle', palette.subtitle),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
