@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'register_screen.dart';
 import 'social_login_row.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/profile_photo_store.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/widgets/language_toggle.dart';
 import 'phone_login_screen.dart';
@@ -74,6 +75,13 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _loadPhotoForUser(Map<dynamic, dynamic>? user) async {
+    final email = user?['email']?.toString().trim();
+    if (email != null && email.isNotEmpty) {
+      await ProfilePhotoStore.load(email);
+    }
+  }
+
   Future<void> _openRegister() async {
     final result = await Navigator.push(
       context,
@@ -96,6 +104,8 @@ class _LoginScreenState extends State<LoginScreen> {
       });
     } else {
       // Daftar lewat Google/Facebook/Phone: langsung dianggap login
+      await _loadPhotoForUser(result);
+      if (!mounted) return;
       Navigator.pop(context, result);
     }
   }
@@ -124,6 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final user = await AuthService.instance.signInWithEmail(email, password);
+      await _loadPhotoForUser(user);
       if (!mounted) return;
       Navigator.pop(context, user);
     } on AuthException catch (e) {
@@ -144,8 +155,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final user = await AuthService.instance.signInWithGoogle();
-      if (!mounted) return;
-      if (user != null) Navigator.pop(context, user); // null = dibatalkan
+      if (user != null) {
+        await _loadPhotoForUser(user);
+        if (!mounted) return;
+        Navigator.pop(context, user);
+      }
     } on AuthException catch (e) {
       if (!mounted) return;
       _setErrorRaw(e.message);
@@ -155,11 +169,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handlePhone() async {
-    final user = await Navigator.push<Map<String, String>>(
-      context,
-      MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
+    final user = await Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
     );
-    if (user != null && mounted) Navigator.pop(context, user);
+    if (user != null && mounted) {
+      await _loadPhotoForUser(user);
+      if (!mounted) return;
+      Navigator.pop(context, user);
+    }
   }
 
   Future<void> _showForgotPasswordDialog() async {

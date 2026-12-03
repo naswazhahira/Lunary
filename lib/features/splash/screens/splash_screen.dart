@@ -12,6 +12,7 @@ import '../../profile/screens/login_screen.dart';
 import '../widgets/crescent_mark_painter.dart';
 import '../widgets/cycle_ring_painter.dart';
 import '../../../core/services/cloud_sync.dart';
+import '../../../core/services/profile_photo_store.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
@@ -158,7 +159,9 @@ class _SplashScreenState extends State<SplashScreen>
       final pull = await CloudSync.pullAll(email);
       if (pull == CloudPull.applied) {
         await OnboardingStore.restoreFromCloud(email);
+        await ProfilePhotoStore.restoreFromCloud(email);
       }
+      await ProfilePhotoStore.load(email);
       await CycleSettings.loadFor(email);
       if (!mounted) return;
 
@@ -187,6 +190,10 @@ class _SplashScreenState extends State<SplashScreen>
 
     isUserLoggedIn = true;
     globalUserData = {'name': name, 'email': email};
+
+    if (email.isNotEmpty) {
+      await ProfilePhotoStore.load(email);
+    }
 
     // 3. Muat data akun, lalu cek perlu onboarding + survei atau tidak
     final needsSurvey =

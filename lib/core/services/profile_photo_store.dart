@@ -100,6 +100,7 @@ class ProfilePhotoStore {
           if (await f.exists()) await f.delete();
         }
         await prefs.setString(_key(account), dest);
+        path.value = dest;
       } else {
         final saved = prefs.getString(_key(account));
         if (saved != null && await File(saved).exists()) {
