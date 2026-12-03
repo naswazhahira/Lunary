@@ -37,7 +37,7 @@ class CycleDetailScreen extends StatelessWidget {
                       const SizedBox(height: 20),
                       _buildFertilityCard(context, cycle),
                       const SizedBox(height: 20),
-                      _buildHormonalCard(context),
+                      _buildHormonalCard(context, cycle),
                       const SizedBox(height: 20),
                       _buildLifestyleCard(context, cycle),
                       const SizedBox(height: 16),
@@ -261,10 +261,13 @@ class CycleDetailScreen extends StatelessWidget {
   }
 
   Widget _buildFertilityCard(BuildContext context, CycleProvider cycle) {
-    final values = List.generate(20, (i) {
-      const ov = 10.0;
-      final distance = (i - ov).abs();
-      return (60 - distance * distance * 0.55).clamp(2, 65).toDouble();
+    final totalPoints = cycle.cycleDays.clamp(20, 60);
+    final ovIndex = cycle.ovulationCycleProgress * (totalPoints - 1);
+    final phaseBoost = cycle.currentPhase == CyclePhase.fertile ? 1.0 : 0.85;
+    final values = List.generate(totalPoints, (i) {
+      final distance = (i - ovIndex).abs();
+      final raw = (62 - distance * distance * 1.1) * phaseBoost;
+      return raw.clamp(2, 65).toDouble();
     });
 
     return Container(
@@ -327,16 +330,18 @@ class CycleDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHormonalCard(BuildContext context) {
-    final estrogen = List.generate(20, (i) {
-      const peak = 10.0;
-      final distance = (i - peak).abs();
-      return (80 - distance * distance * 0.7).clamp(5, 85).toDouble();
+  Widget _buildHormonalCard(BuildContext context, CycleProvider cycle) {
+    final totalPoints = cycle.cycleDays.clamp(20, 60);
+    final estrogenPeak = cycle.ovulationCycleProgress * (totalPoints - 1);
+    final progesteronePeak = ((cycle.ovulationCycleProgress + 0.22).clamp(0.0, 0.95)) * (totalPoints - 1);
+
+    final estrogen = List.generate(totalPoints, (i) {
+      final distance = (i - estrogenPeak).abs();
+      return (82 - distance * distance * 1.3).clamp(5, 85).toDouble();
     });
-    final progesterone = List.generate(20, (i) {
-      const peak = 15.0;
-      final distance = (i - peak).abs();
-      return (70 - distance * distance * 0.6).clamp(5, 75).toDouble();
+    final progesterone = List.generate(totalPoints, (i) {
+      final distance = (i - progesteronePeak).abs();
+      return (72 - distance * distance * 1.1).clamp(5, 75).toDouble();
     });
 
     final estrogenLabel = context.tr('estrogen');

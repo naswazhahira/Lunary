@@ -288,7 +288,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
         children: [
-          const SizedBox(height: 40),
+          const SizedBox(height: 52),
           Text(
             context.tr('ob_year_title'),
             textAlign: TextAlign.center,
@@ -410,7 +410,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 1.0,
+                  childAspectRatio: 0.92,
                   children: _goals.map(_buildGoalCard).toList(),
                 ),
               ],
@@ -466,17 +466,18 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            GoalIllustration(id: g.id, size: 76),
-            const SizedBox(height: 12),
+            Flexible(child: GoalIllustration(id: g.id, size: 68)),
+            const SizedBox(height: 10),
             Text(
               context.tr('ob_goal_${g.id}'),
               textAlign: TextAlign.center,
               maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 14,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color: AppColors.darkText,
-                height: 1.25,
+                height: 1.2,
               ),
             ),
           ],

@@ -103,10 +103,10 @@ class _LoginScreenState extends State<LoginScreen> {
         _errorRaw = null;
       });
     } else {
-      // Daftar lewat Google/Facebook/Phone: langsung dianggap login
+      // Daftar lewat email langsung / Google / Phone: langsung dianggap login
       await _loadPhotoForUser(result);
       if (!mounted) return;
-      Navigator.pop(context, result);
+      Navigator.pop(context, Map<String, dynamic>.from(result));
     }
   }
 
@@ -136,10 +136,13 @@ class _LoginScreenState extends State<LoginScreen> {
       final user = await AuthService.instance.signInWithEmail(email, password);
       await _loadPhotoForUser(user);
       if (!mounted) return;
-      Navigator.pop(context, user);
+      Navigator.pop(context, Map<String, dynamic>.from(user));
     } on AuthException catch (e) {
       if (!mounted) return;
       _setErrorRaw(e.message);
+    } catch (e) {
+      if (!mounted) return;
+      _setErrorRaw('Login failed: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -158,11 +161,14 @@ class _LoginScreenState extends State<LoginScreen> {
       if (user != null) {
         await _loadPhotoForUser(user);
         if (!mounted) return;
-        Navigator.pop(context, user);
+        Navigator.pop(context, Map<String, dynamic>.from(user));
       }
     } on AuthException catch (e) {
       if (!mounted) return;
       _setErrorRaw(e.message);
+    } catch (e) {
+      if (!mounted) return;
+      _setErrorRaw('Google sign-in failed: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -105,10 +105,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
 
       // Tanpa 'password' -> LoginScreen menganggap ini langsung login
-      Navigator.pop(context, user);
+      Navigator.pop(context, Map<String, dynamic>.from(user));
     } on AuthException catch (e) {
       if (!mounted) return;
       _setErrorRaw(e.message);
+    } catch (e) {
+      if (!mounted) return;
+      _setErrorRaw('Sign up failed: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -125,10 +128,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       final user = await AuthService.instance.signInWithGoogle();
       if (!mounted) return;
-      if (user != null) Navigator.pop(context, user);
+      if (user != null) Navigator.pop(context, Map<String, dynamic>.from(user));
     } on AuthException catch (e) {
       if (!mounted) return;
       _setErrorRaw(e.message);
+    } catch (e) {
+      if (!mounted) return;
+      _setErrorRaw('Google sign-in failed: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -169,7 +169,7 @@ class CalendarScreen extends StatelessWidget {
                 Text(
                   _formatDate(context, cycle.selectedDate),
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: AppColors.darkText,
                   ),

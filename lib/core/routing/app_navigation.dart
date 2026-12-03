@@ -168,20 +168,27 @@ void showLoginRequiredDialog(BuildContext context) {
 
               if (!context.mounted) return;
 
-              // Onboarding + survei (sekali per akun)
-              final surveyShown =
-              await showSurveyIfNeeded(context, globalUserData!['email']!);
-              if (!context.mounted) return;
+              try {
+                // Onboarding + survei (sekali per akun)
+                final surveyShown =
+                await showSurveyIfNeeded(context, globalUserData!['email']!);
+                if (!context.mounted) return;
 
-              if (surveyShown) {
-                // Setelah onboarding + survei langsung ke beranda
-                handleAppNavTap(context, AppNavTab.cycle);
-              } else {
-                // Open the Profile page to show the latest login status
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ProfileScreen(userData: globalUserData),
-                  ),
+                if (surveyShown) {
+                  // Setelah onboarding + survei langsung ke beranda
+                  handleAppNavTap(context, AppNavTab.cycle);
+                } else {
+                  // Open the Profile page to show the latest login status
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ProfileScreen(userData: globalUserData),
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Failed to prepare account: $e')),
                 );
               }
             }
@@ -212,6 +219,8 @@ class LoginGateScreen extends StatefulWidget {
 }
 
 class _LoginGateScreenState extends State<LoginGateScreen> {
+  bool _processing = false;
+
   @override
   void initState() {
     super.initState();
@@ -229,36 +238,50 @@ class _LoginGateScreenState extends State<LoginGateScreen> {
     }
     if (!mounted) return;
 
+    setState(() => _processing = true);
+
     final name = (result['name'] ?? 'Lunary User').toString();
     final email = (result['email'] ?? '').toString();
 
     isUserLoggedIn = true;
     globalUserData = {'name': name, 'email': email};
 
-    // 2. Muat data akun, lalu cek perlu onboarding + survei atau tidak
-    final needsSurvey =
-    email.isEmpty ? false : await prepareAccountAfterLogin(context, email);
-    if (!mounted) return;
+    try {
+      // 2. Muat data akun, lalu cek perlu onboarding + survei atau tidak
+      final needsSurvey =
+      email.isEmpty ? false : await prepareAccountAfterLogin(context, email);
+      if (!mounted) return;
 
-    if (needsSurvey) {
-      // Akun baru: Onboarding -> Survei -> Home
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => OnboardingFlowScreen(name: name, email: email),
-        ),
-      );
-    } else {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      if (needsSurvey) {
+        // Akun baru: Onboarding -> Survei -> Home
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => OnboardingFlowScreen(name: name, email: email),
+          ),
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _processing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to load account: $e')),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFFEEEBFF),
-      body: SizedBox.expand(),
+    return Scaffold(
+      backgroundColor: const Color(0xFFEEEBFF),
+      body: Center(
+        child: _processing
+            ? const CircularProgressIndicator(color: Color(0xFF7C3AED))
+            : const SizedBox.shrink(),
+      ),
     );
   }
 }

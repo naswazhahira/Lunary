@@ -166,7 +166,7 @@ class _LunaryAiScreenState extends State<LunaryAiScreen> {
                 Text(
                   context.tr('ai_subtitle'),
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 10.5,
                     color: AppColors.darkerSubText,
                   ),
                 ),

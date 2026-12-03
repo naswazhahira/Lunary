@@ -662,8 +662,8 @@ class _OnboardingExtrasFlowState extends State<OnboardingExtrasFlow> {
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            width: 84,
-            height: 84,
+            width: 74,
+            height: 74,
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               shape: BoxShape.circle,

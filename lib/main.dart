@@ -75,6 +75,7 @@ class LunaryApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           theme: ThemeData(
+            fontFamily: 'Poppins',
             scaffoldBackgroundColor: const Color(0xFFF7F3EE),
             useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(

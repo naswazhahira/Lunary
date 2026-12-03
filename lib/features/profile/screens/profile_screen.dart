@@ -535,13 +535,6 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
     _ProfileDraft.weight = weightText;
     _ProfileDraft.isMetric = _isMetricSystem;
 
-    // Foto profil terikat ke email: pindahkan ke email baru
-    // sebelum data global diganti (saat ini _photoAccount masih email lama)
-    if (_isLoggedIn) {
-      ProfilePhotoStore.move(_photoAccount, newEmail);
-      TrackerStore.moveAccount(_photoAccount, newEmail);
-    }
-
     // Sinkronkan ke data global (dibaca Home) dan akun terdaftar (dipakai login)
     globalUserData = {'name': newName, 'email': newEmail};
     if (RegisteredAccount.email != null) {
@@ -1486,6 +1479,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                     label: context.tr('pf_email'),
                     controller: _emailController,
                     icon: Icons.email_outlined,
+                    readOnly: true,
                     keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: 12),
                 _buildInputField(
