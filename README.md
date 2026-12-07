@@ -1,165 +1,61 @@
 # 🌙 Lunary
 
-Aplikasi pelacak siklus menstruasi berbasis Flutter untuk mata kuliah Pemrograman Mobile, Universitas Sumatera Utara. Pengguna dapat mencatat haid, melihat prediksi fase siklus dan masa subur, membaca artikel edukasi, dan bertanya ke asisten Lunary AI.
+**Lunary** adalah aplikasi pendamping kesehatan reproduksi yang dirancang untuk membantu Anda melacak siklus menstruasi dan masa ovulasi secara akurat. Dengan tampilan yang ramah pengguna, Lunary memudahkan Anda memahami perubahan fase tubuh dari waktu ke waktu serta menyediakan asisten AI untuk menjawab pertanyaan seputar kesehatan Anda kapan saja.
 
-## Fitur Utama
+---
 
-- **Splash** dengan animasi cincin siklus.
-- **Home (Cycle)** menampilkan hari siklus, fase, cincin pelacak, kalender mingguan, dan tombol *Log Period*.
-- **Calendar** berisi kalender bulanan dengan penanda haid, masa subur, ovulasi, dan prediksi haid berikutnya.
-- **Cycle Detail** memuat ringkasan fase, kesuburan, hormon, dan saran gaya hidup.
-- **Insights** memuat artikel edukasi.
-- **Lunary AI** adalah chat bot berbasis aturan yang jawabannya mengikuti fase siklus.
-- **Profile** mencakup Sign Up, Login, edit profil, ganti foto dari galeri, dan Logout.
+## ✨ Fitur Utama
 
-## 1. Setup
-
-**Prasyarat**
-
-- Flutter SDK (Dart ^3.13.2), cek dengan `flutter doctor`
-- Android Studio atau VS Code
-- Emulator/HP Android, atau target Windows
-- Windows: aktifkan *Developer Mode* (`start ms-settings:developers`)
-
-**Langkah**
-
-```bash
-git clone https://github.com/naswazhahira/Lunary.git
-cd Lunary
-flutter pub get
-```
-
-## 2. Perintah Run
-
-```bash
-flutter devices                      # lihat perangkat yang tersedia
-flutter run                          # jalankan di perangkat default
-flutter run -d <device-id>           # jalankan di perangkat tertentu
-flutter run -d windows               # jalankan di Windows
-flutter build apk --release          # build APK
-```
-
-APK hasil build ada di `build/app/outputs/flutter-apk/app-release.apk`.
-
-**Jika build Android gagal dengan error `Could not close incremental caches`**, tambahkan di `~/.gradle/gradle.properties`:
-
-```
-kotlin.incremental=false
-kotlin.compiler.execution.strategy=in-process
-```
-
-## 3. Data Dummy
-
-Aplikasi **tidak memuat data awal haid**. Data dibuat sendiri oleh penguji lewat skenario di bawah. Yang sudah tertanam di kode:
-
-| Data | Nilai / Lokasi |
+| Fitur | Manfaat untuk Anda |
 |---|---|
-| Panjang siklus rata-rata | 28 hari (`CycleProvider.averageCycleLength`) |
-| Lama haid | 7 hari (`CycleProvider.periodLength`) |
-| Fase luteal | 14 hari (`CycleProvider.lutealPhaseLength`) |
-| Nama sapaan di Home & AI | "Awa" (hardcoded) |
-| Artikel Insights | 3 bagian, 11 kategori, ditulis langsung di `insights_screen.dart` |
-| Gambar artikel | `assets/images/` |
-| Jawaban Lunary AI | Aturan berbasis kata kunci di `lunary_ai_screen.dart` |
+| **Sinkronisasi Akun** | Masuk dengan akun Email/Google untuk mencadangkan dan memulihkan riwayat data Anda secara aman di semua perangkat. |
+| **Pelacak Siklus Harian (Home)** | Pantau hari aktif siklus, fase tubuh saat ini (*Menstruasi, Folikuler, Masa Subur, Luteal*), serta ringkasan kalender mingguan langsung dari layar utama. |
+| **Kalender & Detail Fase** | Catat riwayat menstruasi dengan mudah. Dapatkan prediksi jadwal haid berikutnya, perkiraan masa subur dan ovulasi, informasi status hormonal, serta tips gaya hidup yang disesuaikan dengan fase Anda. |
+| **Laporan & Pelacak Kesehatan** | Lihat statistik rata-rata panjang siklus dan durasi haid Anda. Catat juga data harian lainnya seperti suhu basal tubuh, berat badan, asupan air minum, dan kualitas tidur. |
+| **Lunary AI** | Konsultasi cepat seputar keluhan atau pertanyaan kesehatan reproduksi bersama asisten AI cerdas yang memahami kondisi fase siklus aktif Anda. |
+| **Wawasan & Edukasi (Insights)** | Akses kumpulan artikel terpercaya seputar kesehatan wanita yang dikelompokkan berdasarkan kategori kebutuhan Anda. |
+| **Pengingat & Personalisasi** | Atur pengingat harian sesuai kebutuhan, ubah tema warna aplikasi agar nyaman di mata, dan pilih bahasa antara **Bahasa Indonesia** atau **English**. |
 
-**Akun uji yang disarankan** (dibuat lewat Sign Up, tidak ada akun bawaan):
+---
 
-| Field | Isi |
-|---|---|
-| Nama | Awa Test |
-| Email | awa@gmail.com |
-| Password | 123456 |
+## 📱 Cara Menggunakan
 
-Aturan validasi: email harus berakhiran `@gmail.com`, password minimal 6 karakter, konfirmasi password harus sama.
+1. **Mulai Cepat atau Masuk Akun**
+   Buka aplikasi dan pilih daftar/masuk menggunakan **Email** maupun **Akun Google** agar data siklus Anda tersimpan aman di *cloud*.
+2. **Personalisasi Awal**
+   Ikuti survei singkat saat pertama kali menggunakan aplikasi (masukkan tanggal haid terakhir dan rata-rata durasi siklus) agar kalender dapat memberikan estimasi yang lebih presisi.
+3. **Catat & Pantau Rutin**
+   Gunakan menu **Kalender** untuk menandai hari mulai dan berakhirnya menstruasi, serta manfaatkan menu **Reports** untuk mencatat kondisi fisik harian Anda.
+4. **Atur Preferensi**
+   Buka menu **Profile > App Settings** untuk mengganti tema warna aplikasi dan mengubah bahasa (**Indonesia / English**).
 
-## 4. Skenario Simulasi (Tiga Alur Utama)
+---
 
-### Alur 1: Autentikasi dan akses fitur terproteksi
+## 🔒 Privasi & Keamanan Data
 
-1. Buka aplikasi lalu tunggu Splash selesai, Home terbuka.
-2. Tap tab **Insights** atau **Lunary AI**. Muncul dialog *login required*.
-3. Tap **Log In/Sign Up**, pilih **Sign Up**, isi akun uji lalu daftar.
-4. Login dengan akun yang sama.
+Kami sangat menghargai privasi data kesehatan Anda:
+* **Penyimpanan Aman:** Data siklus Anda tersimpan secara lokal di perangkat, dan hanya disinkronkan secara terenkripsi ke akun *cloud* pribadi jika Anda memilih untuk masuk (*login*).
+* **Kendali Penuh:** Data pribadi Anda tidak pernah dijual atau dibagikan ke pihak ketiga.
+* **Hapus Data Kapan Saja:** Anda memiliki kendali penuh untuk menghapus akun beserta seluruh riwayat data siklus Anda secara permanen melalui menu **Profile > Privacy Settings > Delete My Account**.
 
-**Hasil yang diharapkan:** setelah login berhasil, Insights dan Lunary AI bisa dibuka. Nama akun tampil di Profile.
+---
 
-**Uji negatif:**
+## ⚠️ Penafian Medis (*Medical Disclaimer*)
 
-| Input | Pesan yang muncul |
-|---|---|
-| Email tanpa `@gmail.com` | "Email harus menggunakan @gmail.com" |
-| Password kurang dari 6 karakter | "Password minimal 6 karakter" |
-| Konfirmasi password berbeda | "Konfirmasi password tidak cocok" |
-| Login sebelum Sign Up | "Akun belum terdaftar..." |
-| Email salah | "Email tidak terdaftar" |
-| Password salah | "Password tidak sesuai" |
+Informasi, prediksi siklus, dan jawaban dari **Lunary AI** disediakan hanya untuk tujuan edukasi dan pemantauan pribadi. Fitur-fitur di dalam aplikasi ini **bukan merupakan pengganti diagnosis, saran, atau perawatan medis profesional**. Selalu konsultasikan dengan dokter atau tenaga medis ahli jika Anda mengalami keluhan kesehatan yang serius.
 
-### Alur 2: Mencatat haid dan prediksi siklus
+---
 
-1. Buka tab **Calendar**.
-2. Pilih tanggal **14 hari yang lalu**, lalu tap tombol catat haid.
-3. Lihat hasilnya di Calendar, Home, dan Cycle Detail.
+## 👥 Tim Pengembang
 
-**Hasil yang diharapkan:**
-
-- 7 hari berturut-turut tercatat sebagai haid. Hari yang melewati hari ini tidak dicatat.
-- Home menampilkan **Day 15** dan fase **Fertile Window**. Ovulasi jatuh pada hari ini, haid berikutnya diprediksi 14 hari lagi.
-- Calendar menandai masa subur dan prediksi haid berikutnya.
-
-**Variasi tanggal mulai haid:**
-
-| Mulai haid | Hari siklus | Fase |
+| Nama | NIM | Peran |
 |---|---|---|
-| 5 hari lalu | Day 6 | Follicular Phase |
-| 14 hari lalu | Day 15 | Fertile Window |
-| 20 hari lalu | Day 21 | Luteal Phase |
+| Naswa Zhahira | 241401059 | Project Manager & Developer|
+| Yesi Jelita Sinaga | 241401071 | Developer |
+| Grace Claudia Silitonga | 241401128 | Developer |
 
-**Uji tambahan:**
+---
 
-- Tap tanggal yang sama sekali lagi untuk membatalkan catatan haid.
-- Pilih tanggal di masa depan. Pencatatan tidak bisa dilakukan.
-- Tap **Log Period** di Home untuk mencatat haid hari ini.
+## 📄 Hak Cipta
 
-### Alur 3: Lunary AI dan Insights
-
-1. Login, lalu buka tab **Lunary AI**.
-2. Tap saran "What phase am I in?", "When is my next period?", dan "Am I fertile now?".
-3. Ketik "kram" atau "makan".
-4. Buka tab **Insights**, pilih kategori, lalu buka satu artikel.
-
-**Hasil yang diharapkan:**
-
-- Sebelum ada catatan haid, AI menjawab bahwa data belum ada dan meminta pengguna mencatat haid di Calendar.
-- Setelah Alur 2, AI menjawab sesuai fase dan hari siklus.
-- Pertanyaan tentang kram, makanan, mood, olahraga, dan tidur dijawab dengan tips.
-- Artikel tampil lengkap dengan gambar dan isi.
-
-## Struktur Proyek
-
-```
-lib/
-├── main.dart
-├── core/        # provider, routing, painters, theme, widgets
-└── features/    # splash, home, calendar, insights, lunary_ai, profile
-assets/images/   # gambar artikel
-```
-
-## Teknologi
-
-Flutter, `provider` (state management), `go_router` (routing), `image_picker` (foto profil), `CustomPainter` (cincin dan grafik).
-
-## Batasan
-
-- Data dan akun hanya tersimpan selama sesi berjalan.
-- Autentikasi masih simulasi lokal.
-- Lunary AI berbasis aturan, bukan model AI.
-- Login sosial (Google dll.) baru berupa tampilan.
-- Prediksi memakai siklus tetap 28 hari dan bukan pengganti saran medis.
-
-## Tim: Woman Kuat
-
-| Nama | NIM |
-|---|---|
-| Naswa Zhahira | 241401059 |
-| Yesi Jelita Sinaga | 241401071 |
-| Grace Claudia Silitonga | 241401128 |
+© 2026 Lunary Health. Hak cipta dilindungi.
